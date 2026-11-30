@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "createdAt": "2026-11-27T10:53:08.217Z",
+        "reason": "ACSE Brandbook p.9 (docs/brand_assets) specifies Montserrat as the brand typeface"
+      },
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "marketing/demo-video/index.html"
+        ],
+        "createdAt": "2026-11-27T10:53:08.864Z",
+        "reason": "Claude triage: hook frame of a rendered social video, not a scrolling page; no fold"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "marketing/demo-video/index.html"
+        ],
+        "createdAt": "2026-11-27T10:53:09.684Z",
+        "reason": "Claude triage: flagged .drop children are absolutely positioned 60px inside; .bbar text is flex-centred in a 46px bar"
+      }
+    ]
+  }
+}

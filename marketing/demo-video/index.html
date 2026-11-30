@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ACSE Touchless AP for Oracle EBS: demo video</title>
+<style>
+@font-face { font-family: "Montserrat"; src: url("assets/fonts/Montserrat.ttf") format("truetype"); font-weight: 100 900; }
+:root {
+  --blue: #2CA5D9; --red: #E33935; --grey: #6D6E71;
+  --ink: #1d2733; --soft: #8a8c90; --line: #e4e7eb;
+  --pale: #eaf6fc; --palered: #fdeeee; --green: #1f9d55; --palegreen: #e8f6ee;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; overflow: hidden; }
+body { font-family: "Montserrat", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; left: 0; top: 0; overflow: hidden;
+  background: linear-gradient(160deg, #ffffff 0%, #f7fbfe 55%, #fdf8f8 100%); }
+.h #stage { width: 1920px; height: 1080px; }
+.v #stage { width: 1080px; height: 1920px; }
+
+/* ---------- persistent brand chrome ---------- */
+#bowl { position: absolute; left: -2%; width: 104%; bottom: 14px; opacity: .9; }
+.v #bowl { width: 220%; left: -60%; bottom: 14px; }
+#bar { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; display: flex; }
+#bar i { flex: 1; } #bar i:nth-child(1){background:var(--blue)} #bar i:nth-child(2){background:var(--red)} #bar i:nth-child(3){background:var(--grey)}
+#logo { position: absolute; left: 50px; top: 50px; height: 92px; }
+#partner { position: absolute; right: 50px; top: 74px; height: 44px; }
+.v #logo { height: 104px; } .v #partner { top: 80px; height: 48px; }
+
+/* ---------- scenes ---------- */
+.scene { position: absolute; inset: 0; visibility: hidden; }
+.wrap { position: absolute; left: 140px; right: 140px; top: 200px; bottom: 90px; }
+.v .wrap { left: 80px; right: 80px; top: 250px; bottom: 230px; }
+.row { display: flex; align-items: center; gap: 80px; height: 100%; }
+.v .row { flex-direction: column; align-items: stretch; justify-content: center; gap: 56px; }
+.txt { flex: 0 0 640px; }
+.v .txt { flex: none; }
+.vis { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
+
+.kicker { display: flex; align-items: baseline; gap: 22px; margin-bottom: 18px; }
+.num { font-size: 120px; font-weight: 700; color: #e2e5e9; line-height: .8; letter-spacing: -2px; }
+.lab { font-size: 24px; font-weight: 700; letter-spacing: .22em; color: var(--blue); text-transform: uppercase; }
+h1, h2 { font-weight: 700; line-height: 1.08; letter-spacing: -1px; }
+h2 { font-size: 66px; }
+.v h2 { font-size: 68px; }
+.v .num { font-size: 100px; }
+.v .rule { margin: 24px 0; }
+.v #s4 .readwrap { zoom: .84; }
+.v .pile { height: 560px; }
+.rule { width: 110px; height: 8px; background: var(--red); margin: 30px 0; }
+.cap { font-size: 30px; line-height: 1.45; color: var(--grey); font-weight: 500; }
+.v .cap { font-size: 36px; }
+.cap b { color: var(--ink); font-weight: 700; }
+.blue { color: var(--blue); } .red { color: var(--red); } .grey { color: var(--grey); }
+
+.card { background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(29,39,51,.10), 0 2px 6px rgba(29,39,51,.06); }
+.pill { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 22px; }
+.ok { color: var(--green); background: var(--palegreen); }
+.warn { color: var(--red); background: var(--palered); }
+.info { color: #167fae; background: var(--pale); }
+
+/* ---- S1 hook ---- */
+#s1 h1 { font-size: 92px; }
+.v #s1 h1 { font-size: 96px; }
+.chips { display: flex; flex-direction: column; gap: 18px; margin-top: 44px; }
+.chip { display: flex; align-items: center; gap: 18px; font-size: 32px; font-weight: 600; color: var(--grey); }
+.chip .x { width: 44px; height: 44px; border-radius: 50%; background: var(--palered); color: var(--red); font-weight: 800; display: grid; place-items: center; font-size: 24px; flex: none; }
+.pile { position: relative; width: 560px; height: 640px; }
+.v .pile { width: 640px; height: 640px; margin: 0 auto; }
+.paper { position: absolute; left: 110px; width: 340px; height: 440px; background: #fff; border-radius: 6px;
+  box-shadow: 0 6px 22px rgba(29,39,51,.13); padding: 34px 30px; }
+.v .paper { left: 150px; }
+.paper b { display: block; height: 16px; border-radius: 3px; background: #e7eaee; margin-bottom: 14px; }
+.paper b.t { width: 55%; height: 22px; background: #cfd6dd; margin-bottom: 26px; }
+.paper b.s { width: 70%; } .paper b.m { width: 40%; margin-left: auto; background: #dfe4e9; }
+.backlog { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; white-space: nowrap; }
+.backlog .pill { font-size: 28px; padding: 14px 28px; background: var(--red); color: #fff; }
+
+/* ---- S2 intro ---- */
+#s2 .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+#wires { position: absolute; left: -4%; width: 108%; top: 52%; translate: 0 -50%; opacity: .26; }
+.v #wires { width: 240%; left: -70%; top: 50%; }
+.meet { font-size: 40px; font-weight: 600; color: var(--grey); letter-spacing: .3em; text-transform: uppercase; }
+.brand { font-size: 132px; font-weight: 800; letter-spacing: -3px; line-height: 1.05; margin: 14px 0 6px; }
+.v .brand { font-size: 128px; }
+.for { font-size: 50px; font-weight: 600; color: var(--grey); }
+.v .for { font-size: 48px; }
+#s2 .rule { margin: 40px auto; }
+.tag { font-size: 40px; font-weight: 500; color: var(--ink); line-height: 1.4; }
+.v .tag { font-size: 44px; padding: 0 30px; }
+
+/* ---- S3 capture ---- */
+.drop { width: 860px; height: 600px; border: 4px dashed #9fd3ea; border-radius: 26px; background: rgba(234,246,252,.6);
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 40px; }
+.v .drop { width: 100%; height: 760px; }
+.drop .hint { font-size: 26px; font-weight: 600; color: #4f9fc4; }
+.files { position: absolute; top: 60px; left: 0; right: 0; display: flex; justify-content: center; gap: 18px; padding: 0 24px; }
+.v .files { gap: 30px; }
+.file { width: 136px; height: 170px; border-radius: 14px; background: #fff; box-shadow: 0 10px 30px rgba(29,39,51,.12);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; position: relative; }
+.v .file { width: 156px; height: 200px; }
+.v .files { gap: 14px; }
+.file .ext { font-size: 24px; font-weight: 800; color: #fff; padding: 6px 14px; border-radius: 8px; }
+.file .nm { font-size: 17px; font-weight: 600; color: var(--grey); }
+.v .file .nm { font-size: 20px; }
+.queue { position: absolute; left: 40px; right: 40px; bottom: 100px; display: flex; flex-direction: column; gap: 12px; }
+.v .queue { bottom: 110px; }
+.qrow { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 12px; padding: 14px 22px; font-size: 22px; font-weight: 600; box-shadow: 0 4px 14px rgba(29,39,51,.06); }
+.qrow .pill { font-size: 18px; padding: 6px 16px; }
+
+/* ---- S4 read ---- */
+.readwrap { display: flex; gap: 40px; align-items: center; }
+.v .readwrap { flex-direction: column; gap: 30px; }
+.inv { width: 560px; padding: 36px 38px; position: relative; overflow: hidden; font-size: 15px; color: #3b4652; border-radius: 10px; }
+.v .inv { width: 760px; font-size: 19px; padding: 40px 46px; }
+.inv .top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; }
+.inv .sup { font-weight: 800; font-size: 21px; color: #23415a; }
+.v .inv .sup { font-size: 26px; }
+.inv .addr { font-size: 13px; color: #8b95a0; margin-top: 4px; line-height: 1.4; }
+.v .inv .addr { font-size: 16px; }
+.inv .ttl { font-size: 30px; font-weight: 800; letter-spacing: .12em; color: #23415a; }
+.inv .meta { display: grid; grid-template-columns: 130px auto; justify-items: start; gap: 6px 16px; margin-bottom: 20px; }
+.v .inv .meta { grid-template-columns: 170px auto; }
+.inv .meta span:nth-child(odd) { color: #8b95a0; }
+.inv table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+.inv th { text-align: left; font-size: 12px; color: #8b95a0; border-bottom: 2px solid #e6e9ec; padding: 6px 4px; text-transform: uppercase; letter-spacing: .05em; }
+.v .inv th { font-size: 14px; }
+.inv td { padding: 7px 4px; border-bottom: 1px solid #f0f2f4; }
+.inv td.r, .inv th.r { text-align: right; }
+.inv .tot { margin-left: auto; width: 60%; display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; }
+.inv .tot .g { font-weight: 800; color: #23415a; font-size: 18px; }
+.v .inv .tot .g { font-size: 22px; }
+.hl { border-radius: 5px; padding: 1px 4px; margin: -1px -4px; }
+.scan { position: absolute; left: 0; right: 0; height: 90px; background: linear-gradient(180deg, rgba(44,165,217,0) 0%, rgba(44,165,217,.20) 85%, rgba(44,165,217,.9) 100%); pointer-events: none; }
+.panel { width: 480px; padding: 26px 28px; }
+.v .panel { width: 760px; padding: 26px 34px; }
+.panel h3 { font-size: 18px; letter-spacing: .18em; text-transform: uppercase; color: var(--blue); margin-bottom: 14px; }
+.fld { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #eef1f3; }
+.v .fld { padding: 10px 0; }
+.fld .k { font-size: 15px; color: #8b95a0; font-weight: 600; width: 104px; flex: none; }
+.v .fld .k { font-size: 18px; width: 170px; }
+.fld .val { font-size: 19px; font-weight: 700; flex: 1; white-space: nowrap; }
+.v .fld .val { font-size: 23px; }
+.fld .src { font-size: 13px; font-weight: 700; color: var(--green); background: var(--palegreen); border-radius: 6px; padding: 4px 8px; white-space: nowrap; }
+.v .fld .src { font-size: 16px; }
+.ai { position: absolute; top: 16px; right: 16px; }
+.ai .pill { font-size: 16px; padding: 7px 14px; }
+
+/* ---- S5 match ---- */
+.match { display: flex; flex-direction: column; gap: 44px; width: 100%; }
+.trio { display: flex; align-items: center; }
+.v .trio { flex-direction: column; }
+.doc3 { flex: 1; padding: 24px 26px; }
+.v .doc3 { width: 100%; flex: none; padding: 22px 30px; display: flex; align-items: center; justify-content: space-between; }
+.doc3 .t { font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 8px; }
+.v .doc3 .t { font-size: 18px; margin: 0; }
+.doc3 .n { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+.v .doc3 .n { font-size: 26px; margin: 0; }
+.doc3 .q { font-size: 18px; color: var(--grey); font-weight: 600; }
+.v .doc3 .q { font-size: 21px; }
+.link { width: 56px; height: 5px; background: var(--blue); flex: none; transform-origin: left center; }
+.v .link { width: 5px; height: 34px; transform-origin: center top; }
+.mres { display: flex; justify-content: center; }
+.mres .pill { font-size: 26px; padding: 14px 30px; }
+.gl { padding: 26px 30px; }
+.gl .t { font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin-bottom: 14px; }
+.v .gl .t { font-size: 18px; }
+.glrow { display: flex; align-items: center; gap: 18px; font-size: 21px; font-weight: 600; flex-wrap: wrap; }
+.v .glrow { font-size: 24px; gap: 14px; }
+.glrow .arrow { color: var(--blue); font-weight: 800; }
+.past { display: inline-flex; gap: 6px; }
+.past i { width: 20px; height: 26px; border-radius: 4px; background: #d6ecf6; display: inline-block; }
+.acct { background: var(--pale); color: #167fae; border-radius: 10px; padding: 8px 16px; font-weight: 800; }
+
+/* ---- S6 validate ---- */
+.checks { width: 100%; max-width: 900px; padding: 28px 40px; }
+.chk { display: flex; align-items: center; gap: 22px; padding: 18px 0; border-bottom: 1px solid #eef1f3; font-size: 28px; font-weight: 600; }
+.v .chk { font-size: 30px; padding: 20px 0; }
+.chk:last-child { border-bottom: 0; }
+.chk .ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; font-weight: 800; flex: none; }
+.chk .ic.g { background: var(--palegreen); color: var(--green); }
+.chk .ic.r { background: var(--palered); color: var(--red); }
+.chk .why { margin-left: auto; font-size: 20px; color: var(--soft); font-weight: 600; white-space: nowrap; }
+.v .chk .why { font-size: 20px; }
+.chk.flag { color: var(--red); }
+
+/* ---- S7 review ---- */
+.browser { width: 960px; overflow: hidden; border-radius: 16px; }
+.v .browser { width: 100%; }
+.bbar { height: 46px; background: #f1f3f5; display: flex; align-items: center; gap: 9px; padding: 0 18px; }
+.bbar i { width: 13px; height: 13px; border-radius: 50%; background: #d5d9de; }
+.bbar span { margin-left: 18px; font-size: 15px; color: #8b95a0; font-weight: 600; }
+.rv { display: flex; gap: 26px; padding: 26px; }
+.v .rv { flex-direction: column; }
+.thumb { width: 300px; height: 390px; border-radius: 8px; background: #fbfcfd; border: 1px solid #e8ebee; padding: 22px; flex: none; position: relative; }
+.v .thumb { width: 100%; height: 300px; }
+.thumb b { display: block; height: 11px; border-radius: 3px; background: #e6eaee; margin-bottom: 11px; }
+.thumb .mark { position: absolute; left: 18px; right: 70px; height: 30px; border: 3px solid var(--red); border-radius: 6px; background: rgba(227,57,53,.08); }
+.rf { flex: 1; display: flex; flex-direction: column; }
+.rfr { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eef1f3; font-size: 20px; }
+.v .rfr { font-size: 24px; }
+.rfr .k { color: #8b95a0; font-weight: 600; }
+.rfr .val { font-weight: 700; }
+.rfr.flagged { background: var(--palered); margin: 6px -14px; padding: 14px; border-radius: 10px; border: 0; flex-wrap: wrap; gap: 10px; }
+.rfr.flagged .why { width: 100%; font-size: 16px; color: var(--red); font-weight: 600; }
+.v .rfr.flagged .why { font-size: 19px; }
+.btn { border-radius: 10px; font-weight: 700; font-size: 18px; padding: 10px 18px; background: #fff; border: 2px solid var(--red); color: var(--red); }
+.v .btn { font-size: 21px; }
+.actions { display: flex; gap: 14px; margin-top: auto; padding-top: 20px; }
+.approve { flex: 1; text-align: center; background: var(--blue); color: #fff; border-radius: 12px; font-size: 24px; font-weight: 800; padding: 18px; }
+.reject { text-align: center; background: #fff; color: var(--grey); border: 2px solid #d7dbe0; border-radius: 12px; font-size: 22px; font-weight: 700; padding: 16px 26px; }
+.stamp { position: absolute; left: 205px; top: 300px; translate: -50% -50%; rotate: -8deg; border: 6px solid var(--green); color: var(--green);
+  font-size: 42px; font-weight: 800; padding: 14px 34px; border-radius: 16px; background: rgba(255,255,255,.97); letter-spacing: .06em; white-space: nowrap; }
+.v .stamp { left: 50%; top: 250px; font-size: 48px; }
+.stamp small { display: block; font-size: 18px; letter-spacing: .02em; text-align: center; font-weight: 700; margin-top: 4px; }
+#cursor { position: absolute; width: 38px; height: 38px; left: 0; top: 0; z-index: 30; pointer-events: none; }
+.ripple { position: absolute; width: 90px; height: 90px; border-radius: 50%; border: 4px solid var(--blue); z-index: 29; pointer-events: none; opacity: 0; }
+
+/* ---- S8 post ---- */
+.post { display: flex; align-items: center; gap: 0; width: 100%; }
+.v .post { flex-direction: column; }
+.json { width: 430px; padding: 22px 26px; font-family: Consolas, "Courier New", monospace; font-size: 17px; line-height: 1.55; background: #17222e; color: #cfe3ef; border-radius: 16px; }
+.v .json { width: 100%; font-size: 21px; }
+.json .fn { font-family: "Montserrat"; font-size: 14px; font-weight: 700; letter-spacing: .1em; color: #7fc6e6; text-transform: uppercase; margin-bottom: 10px; }
+.json .k { color: #7fc6e6; } .json .s { color: #f3b4b2; } .json .n { color: #b9e5a8; }
+.pipe { flex: 1; position: relative; height: 6px; background: #d6ecf6; margin: 0 8px; min-width: 120px; }
+.v .pipe { flex: none; width: 6px; height: 110px; min-width: 0; margin: 8px 0; }
+.dot { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); top: -8px; left: 0; box-shadow: 0 0 0 6px rgba(44,165,217,.2); }
+.v .dot { left: -8px; top: 0; }
+.ebs { width: 380px; padding: 26px 28px; text-align: left; }
+.v .ebs { width: 100%; }
+.ebs .o { font-size: 15px; font-weight: 800; letter-spacing: .14em; color: var(--red); text-transform: uppercase; }
+.ebs .big { font-size: 30px; font-weight: 800; margin: 6px 0 16px; }
+.ebs .step { font-size: 18px; font-weight: 600; color: var(--grey); padding: 9px 0; border-top: 1px solid #eef1f3; display: flex; justify-content: space-between; gap: 10px; }
+.v .ebs .step { font-size: 22px; }
+.ebs .res { margin-top: 16px; }
+.ebs .res .pill { font-size: 20px; }
+.audit { display: flex; gap: 0; margin-top: 46px; width: 100%; justify-content: space-between; position: relative; }
+.v .audit { margin-top: 50px; }
+.audit:before { content: ""; position: absolute; left: 20px; right: 20px; top: 13px; height: 3px; background: #e2e6ea; }
+.ev { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 150px; text-align: center; }
+.ev i { width: 28px; height: 28px; border-radius: 50%; background: var(--blue); border: 5px solid #fff; box-shadow: 0 0 0 2px var(--blue); }
+.ev b { font-size: 18px; } .ev span { font-size: 16px; color: var(--soft); font-weight: 600; }
+.v .ev b { font-size: 19px; } .v .ev span { font-size: 17px; }
+
+/* ---- S9 stack ---- */
+#s9 .wrap, #s10 .wrap { display: flex; flex-direction: column; justify-content: center; top: 170px; }
+.v #s9 .wrap, .v #s10 .wrap { top: 230px; bottom: 200px; }
+.stackhead { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 34px; }
+.v .stackhead { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 30px; }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.v .cols { grid-template-columns: 1fr; gap: 24px; }
+.col h3 { font-size: 20px; letter-spacing: .2em; text-transform: uppercase; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+.v .col h3 { margin-bottom: 12px; }
+.col h3:before { content: ""; width: 26px; height: 6px; border-radius: 3px; background: currentColor; }
+.tiles { display: flex; flex-direction: column; gap: 14px; }
+.v .tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.tile { padding: 20px 24px; border-radius: 14px; }
+.v .tile { padding: 14px 16px; }
+.tile b { display: block; font-size: 27px; font-weight: 800; margin-bottom: 4px; }
+.v .tile b { font-size: 24px; }
+.tile span { font-size: 20px; color: var(--grey); font-weight: 600; line-height: 1.35; }
+.v .tile span { font-size: 19px; }
+.private { margin-top: 30px; display: flex; align-items: center; gap: 22px; background: #17222e; color: #fff; border-radius: 16px; padding: 22px 30px; font-size: 24px; font-weight: 600; line-height: 1.4; }
+.v .private { font-size: 25px; padding: 24px 28px; }
+.private .lock { width: 56px; height: 56px; border-radius: 14px; background: var(--blue); display: grid; place-items: center; flex: none; }
+.private b { color: #7fd0f2; }
+
+/* ---- S10 outcomes ---- */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 50px; }
+.v .stats { grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 44px; }
+.stat { padding: 34px 30px; }
+.stat .big { font-size: 84px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+.v .stat .big { font-size: 88px; }
+.stat .d { font-size: 22px; font-weight: 600; color: var(--grey); margin-top: 14px; line-height: 1.35; }
+.v .stat .d { font-size: 24px; }
+.learn { margin-top: 40px; font-size: 30px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 18px; }
+.v .learn { font-size: 31px; line-height: 1.35; }
+.foot { margin-top: 18px; font-size: 18px; color: var(--soft); font-weight: 500; }
+.v .foot { font-size: 20px; }
+
+/* ---- S11 CTA ---- */
+#s11 .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+#s11 .biglogo { height: 230px; }
+.v #s11 .biglogo { height: 250px; }
+#s11 .prod { font-size: 58px; font-weight: 800; margin-top: 50px; letter-spacing: -1px; }
+.v #s11 .prod { font-size: 60px; line-height: 1.15; }
+#s11 .rule { margin: 34px auto; }
+.cta { font-size: 34px; font-weight: 700; color: #fff; background: var(--red); padding: 20px 44px; border-radius: 999px; }
+.url { margin-top: 30px; font-size: 32px; font-weight: 700; color: var(--blue); letter-spacing: .02em; }
+#s11 .op { height: 56px; margin-top: 60px; }
+#wires2 { position: absolute; left: -4%; width: 108%; bottom: 0; opacity: .24; }
+.v #wires2 { width: 240%; left: -70%; bottom: 60px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="bowl" src="assets/wires-bowl.png" alt="">
+
+  <!-- ===== S1: hook ===== -->
+  <section class="scene" id="s1" data-start="0" data-end="7.2">
+    <div class="wrap"><div class="row">
+      <div class="txt" style="flex-basis:820px">
+        <h1 data-in="0.2">Still keying<br>invoices into Oracle<br><span class="red">by hand?</span></h1>
+        <div class="chips">
+          <div class="chip" data-in="1.6" data-a="left"><span class="x">✕</span>Manual data entry, line by line</div>
+          <div class="chip" data-in="2.1" data-a="left"><span class="x">✕</span>Templates that break on new layouts</div>
+          <div class="chip" data-in="2.6" data-a="left"><span class="x">✕</span>Errors found after posting</div>
+        </div>
+      </div>
+      <div class="vis"><div class="pile" id="pile">
+        <div class="backlog" data-in="3.2" data-a="pop"><span class="pill">Invoices waiting: <span data-count="1284" data-cin="3.2" data-cdur="3.4">0</span></span></div>
+      </div></div>
+    </div></div>
+  </section>
+
+  <!-- ===== S2: intro ===== -->
+  <section class="scene" id="s2" data-start="7.0" data-end="14.0">
+    <img id="wires" src="assets/wires-cross.png" alt="">
+    <div class="center">
+      <div class="meet" data-in="0.3">Meet</div>
+      <div class="brand" data-in="0.7" data-a="scale"><span class="blue">Touchless</span> <span class="red">AP</span></div>
+      <div class="for" data-in="1.3">for Oracle E-Business Suite</div>
+      <div class="rule" data-in="1.8" data-a="grow"></div>
+      <div class="tag" data-in="2.4">AI reads every invoice. <span class="v-br"></span>Your team approves. <span class="v-br"></span><b class="red">Oracle posts it.</b></div>
+    </div>
+  </section>
+
+  <!-- ===== S3: capture ===== -->
+  <section class="scene" id="s3" data-start="13.8" data-end="21.6">
+    <div class="wrap"><div class="row">
+      <div class="txt">
+        <div class="kicker" data-in="0.2"><span class="num">01</span><span class="lab">Capture</span></div>
+        <h2 data-in="0.4">Drop in <span class="blue">any</span> invoice</h2>
+        <div class="rule" data-in="0.7" data-a="grow"></div>
+        <p class="cap" data-in="1.0">PDFs, scans, phone photos, spreadsheets, saved emails. <b>No templates to build</b>, no layouts to set up.</p>
+      </div>
+      <div class="vis"><div class="drop">
+        <div class="files">
+          <div class="file" data-in="1.2" data-a="drop"><span class="ext" style="background:#E33935">PDF</span><span class="nm">invoice.pdf</span></div>
+          <div class="file" data-in="1.5" data-a="drop"><span class="ext" style="background:#6D6E71">TIFF</span><span class="nm">scan_0412</span></div>
+          <div class="file" data-in="1.8" data-a="drop"><span class="ext" style="background:#2CA5D9">JPG</span><span class="nm">photo.jpg</span></div>
+          <div class="file" data-in="2.1" data-a="drop"><span class="ext" style="background:#1f9d55">XLSX</span><span class="nm">statement</span></div>
+          <div class="file" data-in="2.4" data-a="drop"><span class="ext" style="background:#23415a">EML</span><span class="nm">email + files</span></div>
+        </div>
+        <div class="queue">
+          <div class="qrow" data-in="3.4"><span>invoice.pdf</span><span class="pill" data-state="3.4:info:Received|4.6:info:Reading…|6.0:ok:Read ✓">Received</span></div>
+          <div class="qrow" data-in="3.7"><span>scan_0412.tiff</span><span class="pill" data-state="3.7:info:Received|5.0:info:Reading…|6.4:ok:Read ✓">Received</span></div>
+          <div class="qrow" data-in="4.0"><span>email + files.eml · 2 invoices</span><span class="pill" data-state="4.0:info:Unpacking|5.4:info:Reading…">Received</span></div>
+        </div>
+        <div class="hint">Upload many at once: drag and drop or API</div>
+      </div></div>
+    </div></div>
+  </section>
+
+  <!-- ===== S4: read ===== -->
+  <section class="scene" id="s4" data-start="21.4" data-end="33.6">
+    <div class="wrap"><div class="row">
+      <div class="txt" style="flex-basis:560px">
+        <div class="kicker" data-in="0.2"><span class="num">02</span><span class="lab">Read</span></div>
+        <h2 data-in="0.4">AI reads it like a <span class="blue">person</span> would</h2>
+        <div class="rule" data-in="0.7" data-a="grow"></div>
+        <p class="cap" data-in="1.0">A vision AI model reads text, tables and scans, then <b>links every value to the spot on the page</b> it came from.</p>
+      </div>
+      <div class="vis"><div class="readwrap">
+        <div class="inv card" id="inv" data-in="0.6" data-a="scale">
+          <div class="scan" id="scan"></div>
+          <div class="top">
+            <div><div class="sup"><span class="hl" data-hl="3.0">Brightline Supply Co.</span></div><div class="addr">2200 Harbor Way, Suite 40<br>Riverside, CA 92501</div></div>
+            <div class="ttl">INVOICE</div>
+          </div>
+          <div class="meta">
+            <span>Invoice no.</span><span><b class="hl" data-hl="3.6">INV-20481</b></span>
+            <span>Invoice date</span><span class="hl" data-hl="4.2">Nov 3, 2026</span>
+            <span>PO number</span><span class="hl" data-hl="4.8">4500123</span>
+            <span>Terms</span><span class="hl" data-hl="5.4">2% 10, Net 30</span>
+          </div>
+          <table>
+            <tr><th>Description</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Amount</th></tr>
+            <tr class="hl" data-hl="6.0"><td>Nitrile safety gloves, L (box)</td><td class="r">40</td><td class="r">96.00</td><td class="r">3,840.00</td></tr>
+            <tr class="hl" data-hl="6.3"><td>Safety glasses, clear</td><td class="r">24</td><td class="r">14.50</td><td class="r">348.00</td></tr>
+            <tr class="hl" data-hl="6.6"><td>Hi-vis vest, class 2</td><td class="r">12</td><td class="r">18.75</td><td class="r">225.00</td></tr>
+          </table>
+          <div class="tot">
+            <span>Subtotal</span><span>4,413.00</span>
+            <span>Tax 9.5%</span><span>419.24</span>
+            <span>Freight</span><span>30.16</span>
+            <span class="g">Total due</span><span class="g hl" data-hl="7.2">$4,862.40</span>
+          </div>
+        </div>
+        <div class="panel card" data-in="1.4" data-a="right">
+          <h3>Extracted</h3>
+          <div class="fld"><span class="k">Supplier</span><span class="val" data-type="3.1">Brightline Supply Co.</span><span class="src" data-in="3.5" data-a="pop" data-dur="0.4">p.1 ✓</span></div>
+          <div class="fld"><span class="k">Invoice no.</span><span class="val" data-type="3.7">INV-20481</span><span class="src" data-in="4.1" data-a="pop" data-dur="0.4">p.1 ✓</span></div>
+          <div class="fld"><span class="k">Date</span><span class="val" data-type="4.3">2026-11-03</span><span class="src" data-in="4.7" data-a="pop" data-dur="0.4">p.1 ✓</span></div>
+          <div class="fld"><span class="k">PO</span><span class="val" data-type="4.9">4500123</span><span class="src" data-in="5.3" data-a="pop" data-dur="0.4">p.1 ✓</span></div>
+          <div class="fld"><span class="k">Terms</span><span class="val" data-type="5.5">2% 10, Net 30</span><span class="src" data-in="5.9" data-a="pop" data-dur="0.4">p.1 ✓</span></div>
+          <div class="fld"><span class="k">Lines</span><span class="val" data-type="6.1">3 lines</span><span class="src" data-in="6.9" data-a="pop" data-dur="0.4">p.1 ✓</span></div>
+          <div class="fld" style="border:0"><span class="k">Total</span><span class="val" data-type="7.3">$4,862.40</span><span class="src" data-in="7.7" data-a="pop" data-dur="0.4">p.1 ✓</span></div>
+        </div>
+      </div></div>
+    </div></div>
+  </section>
+
+  <!-- ===== S5: match ===== -->
+  <section class="scene" id="s5" data-start="33.4" data-end="44.6">
+    <div class="wrap"><div class="row">
+      <div class="txt" style="flex-basis:600px">
+        <div class="kicker" data-in="0.2"><span class="num">03</span><span class="lab">Match &amp; code</span></div>
+        <h2 data-in="0.4">AI agents <span class="blue">match</span> it to Oracle</h2>
+        <div class="rule" data-in="0.7" data-a="grow"></div>
+        <p class="cap" data-in="1.0">Agents find the purchase order, pair every line and suggest GL accounts from similar past invoices. <b>The AI can only choose from options in your Oracle data.</b></p>
+      </div>
+      <div class="vis"><div class="match">
+        <div class="trio">
+          <div class="doc3 card" data-in="1.2"><div class="t red">Invoice</div><div class="n">INV-20481</div><div class="q">Gloves · 40 @ $96.00</div></div>
+          <div class="link" data-in="2.0" data-a="grow" data-dur="0.5"></div>
+          <div class="doc3 card" data-in="2.2"><div class="t blue">Purchase order</div><div class="n">PO 4500123</div><div class="q">Line 1 · 40 @ $96.00</div></div>
+          <div class="link" data-in="3.0" data-a="grow" data-dur="0.5"></div>
+          <div class="doc3 card" data-in="3.2"><div class="t grey">Receipt</div><div class="n">40 received</div><div class="q">Nov 1 · Warehouse</div></div>
+        </div>
+        <div class="mres" data-in="4.2" data-a="pop"><span class="pill ok">✓ 3-way match: quantity and price agree</span></div>
+        <div class="gl card" data-in="5.4">
+          <div class="t">Non-PO line · GL coding</div>
+          <div class="glrow">
+            <span>“Freight charge”</span><span class="arrow">→</span>
+            <span class="past" data-in="6.2" data-a="fade"><i></i><i></i><i></i><i></i><i></i></span><span style="color:var(--grey);font-size:.85em" data-in="6.2" data-a="fade">5 similar past lines</span><span class="arrow" data-in="6.8" data-a="fade">→</span>
+            <span class="acct" data-in="7.2" data-a="pop">GL 6420 · Freight-in</span>
+          </div>
+        </div>
+      </div></div>
+    </div></div>
+  </section>
+
+  <!-- ===== S6: validate ===== -->
+  <section class="scene" id="s6" data-start="44.4" data-end="51.8">
+    <div class="wrap"><div class="row">
+      <div class="txt" style="flex-basis:600px">
+        <div class="kicker" data-in="0.2"><span class="num">04</span><span class="lab">Validate</span></div>
+        <h2 data-in="0.4">Rules check <span class="red">every</span> number</h2>
+        <div class="rule" data-in="0.7" data-a="grow"></div>
+        <p class="cap" data-in="1.0">Maths and validation are done by plain code, <b>never guessed by AI</b>. Amounts are exact to the cent.</p>
+      </div>
+      <div class="vis"><div class="checks card" data-in="0.8" data-a="right">
+        <div class="chk" data-in="1.4"><span class="ic g" data-in="1.7" data-a="pop">✓</span>Supplier &amp; site active<span class="why">Oracle</span></div>
+        <div class="chk" data-in="2.0"><span class="ic g" data-in="2.3" data-a="pop">✓</span>Lines add up to the total<span class="why">$4,862.40</span></div>
+        <div class="chk" data-in="2.6"><span class="ic g" data-in="2.9" data-a="pop">✓</span>Tax &amp; freight reconcile<span class="why">to the cent</span></div>
+        <div class="chk" data-in="3.2"><span class="ic g" data-in="3.5" data-a="pop">✓</span>Not a duplicate<span class="why">checked in Oracle</span></div>
+        <div class="chk" data-in="3.8"><span class="ic g" data-in="4.1" data-a="pop">✓</span>PO open, quantity received<span class="why">3-way</span></div>
+        <div class="chk flag" data-in="4.4"><span class="ic r" data-in="4.7" data-a="pop">!</span>Payment terms: confirm<span class="why">for review</span></div>
+      </div></div>
+    </div></div>
+  </section>
+
+  <!-- ===== S7: review ===== -->
+  <section class="scene" id="s7" data-start="51.6" data-end="61.4">
+    <div class="wrap"><div class="row">
+      <div class="txt" style="flex-basis:560px">
+        <div class="kicker" data-in="0.2"><span class="num">05</span><span class="lab">Review</span></div>
+        <h2 data-in="0.4">People handle only the <span class="red">exceptions</span></h2>
+        <div class="rule" data-in="0.7" data-a="grow"></div>
+        <p class="cap" data-in="1.0">Clean invoices arrive ready to approve in one click. Anything uncertain is flagged <b>with the reason and the source highlighted</b>.</p>
+      </div>
+      <div class="vis"><div class="browser card" id="browser" data-in="0.6" data-a="scale" style="position:relative">
+        <div class="bbar"><i></i><i></i><i></i><span>Touchless AP · Invoice INV-20481</span></div>
+        <div class="rv">
+          <div class="thumb">
+            <b style="width:50%;height:16px;background:#cfd6dd;margin-bottom:20px"></b><b style="width:70%"></b><b style="width:60%"></b><b style="width:66%"></b>
+            <div class="mark" style="top:118px" data-in="1.8" data-a="fade"></div>
+            <b style="width:80%;margin-top:28px"></b><b></b><b></b><b style="width:90%"></b><b style="width:40%;margin-left:auto"></b><b style="width:45%;margin-left:auto"></b>
+          </div>
+          <div class="rf">
+            <div class="rfr"><span class="k">Supplier</span><span class="val">Brightline Supply Co. <span class="ok" style="font-size:.8em">✓</span></span></div>
+            <div class="rfr"><span class="k">PO match</span><span class="val">4500123 · 3-way <span class="ok" style="font-size:.8em">✓</span></span></div>
+            <div class="rfr"><span class="k">Total</span><span class="val">$4,862.40 <span class="ok" style="font-size:.8em">✓</span></span></div>
+            <div class="rfr flagged" id="flagrow" data-in="1.6" data-a="pop">
+              <span class="k" style="color:inherit">Terms</span><span class="val">“2% 10, Net 30” → <span id="termsv">2/10 NET 30</span></span>
+              <span class="btn" id="confirm">Confirm</span>
+              <span class="why" id="flagwhy">Printed terms are not an exact Oracle name. Closest match suggested.</span>
+            </div>
+            <div class="actions"><span class="reject">Reject</span><span class="approve" id="approve">Approve</span></div>
+          </div>
+        </div>
+        <div class="stamp" id="stamp">APPROVED<small>sent to Oracle EBS</small></div>
+      </div></div>
+    </div></div>
+    <svg id="cursor" viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="#1d2733" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <div class="ripple" id="ripple"></div>
+  </section>
+
+  <!-- ===== S8: post ===== -->
+  <section class="scene" id="s8" data-start="61.2" data-end="70.4">
+    <div class="wrap"><div class="row">
+      <div class="txt" style="flex-basis:520px">
+        <div class="kicker" data-in="0.2"><span class="num">06</span><span class="lab">Post</span></div>
+        <h2 data-in="0.4">Straight into <span class="red">Oracle EBS</span></h2>
+        <div class="rule" data-in="0.7" data-a="grow"></div>
+        <p class="cap" data-in="1.0">Through Oracle’s standard <b>Payables Open Interface</b>. No screen scraping, no re-keying. Every step is time-stamped for audit.</p>
+      </div>
+      <div class="vis" style="flex-direction:column"><div class="post">
+        <div class="json" data-in="0.8" data-a="left">
+          <div class="fn">oracle_invoice.json</div>
+          <div data-in="1.1" data-a="fade">{ <span class="k">"invoice_num"</span>: <span class="s">"INV-20481"</span>,</div>
+          <div data-in="1.3" data-a="fade">&nbsp;&nbsp;<span class="k">"vendor_site_code"</span>: <span class="s">"RIVERSIDE"</span>,</div>
+          <div data-in="1.5" data-a="fade">&nbsp;&nbsp;<span class="k">"po_number"</span>: <span class="s">"4500123"</span>,</div>
+          <div data-in="1.7" data-a="fade">&nbsp;&nbsp;<span class="k">"invoice_amount"</span>: <span class="s">"4862.40"</span>,</div>
+          <div data-in="1.9" data-a="fade">&nbsp;&nbsp;<span class="k">"terms_name"</span>: <span class="s">"2/10 NET 30"</span>,</div>
+          <div data-in="2.1" data-a="fade">&nbsp;&nbsp;<span class="k">"lines"</span>: [ <span class="n">4</span> ] }</div>
+        </div>
+        <div class="pipe" data-in="2.3" data-a="fade"><span class="dot" id="dot"></span></div>
+        <div class="ebs card" data-in="2.4" data-a="right">
+          <div class="o">Oracle EBS R12</div>
+          <div class="big">Payables</div>
+          <div class="step" data-in="3.4" data-a="fade"><span>Open Interface</span><span class="ok">✓</span></div>
+          <div class="step" data-in="4.0" data-a="fade"><span>Invoice import</span><span class="ok">✓</span></div>
+          <div class="res" data-in="4.7" data-a="pop"><span class="pill ok">✓ Invoice created</span></div>
+        </div>
+      </div>
+      <div class="audit">
+        <div class="ev" data-in="5.2"><i></i><b>Received</b><span>10:31:04</span></div>
+        <div class="ev" data-in="5.4"><i></i><b>Read</b><span>10:31:19</span></div>
+        <div class="ev" data-in="5.6"><i></i><b>Matched</b><span>10:31:22</span></div>
+        <div class="ev" data-in="5.8"><i></i><b>Approved</b><span>10:42:37</span></div>
+        <div class="ev" data-in="6.0"><i style="background:var(--red);box-shadow:0 0 0 2px var(--red)"></i><b>Posted</b><span>10:42:41</span></div>
+      </div></div>
+    </div></div>
+  </section>
+
+  <!-- ===== S9: tech stack ===== -->
+  <section class="scene" id="s9" data-start="70.2" data-end="82.4">
+    <div class="wrap">
+      <div class="stackhead">
+        <div>
+          <div class="lab" data-in="0.2">Under the hood</div>
+          <h2 data-in="0.4" style="margin-top:10px">Proven tech, <span class="blue">private</span> by design</h2>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="col">
+          <h3 class="blue" data-in="0.9">AI</h3>
+          <div class="tiles">
+            <div class="tile card" data-in="1.1"><b>Qwen2.5-VL</b><span>Vision AI model that reads the invoice</span></div>
+            <div class="tile card" data-in="1.3"><b>LangGraph</b><span>AI agents for PO matching &amp; GL coding</span></div>
+            <div class="tile card" data-in="1.5"><b>bge-m3</b><span>Finds similar past invoices by meaning</span></div>
+          </div>
+        </div>
+        <div class="col">
+          <h3 class="grey" data-in="2.2">Platform</h3>
+          <div class="tiles">
+            <div class="tile card" data-in="2.4"><b>vLLM on GPU</b><span>Runs the AI fast, on hardware you control</span></div>
+            <div class="tile card" data-in="2.6"><b>Python · FastAPI</b><span>The pipeline, API and review screens</span></div>
+            <div class="tile card" data-in="2.8"><b>PostgreSQL</b><span>Data, job queue, audit trail, vector search</span></div>
+          </div>
+        </div>
+        <div class="col">
+          <h3 class="red" data-in="3.5">Oracle</h3>
+          <div class="tiles">
+            <div class="tile card" data-in="3.7"><b>Oracle EBS R12</b><span>Stays your single system of record</span></div>
+            <div class="tile card" data-in="3.9"><b>Open Interface</b><span>Oracle’s own supported import path</span></div>
+            <div class="tile card" data-in="4.1"><b>Fusion-ready</b><span>Same output, swap in a Fusion adapter</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="private" data-in="5.2">
+        <span class="lock"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+        <span><b>Private AI.</b> Open-weight models run on your own GPU or private cloud, fine-tuned on your suppliers. Invoice data never goes to a public AI service.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== S10: outcomes ===== -->
+  <section class="scene" id="s10" data-start="82.2" data-end="91.0">
+    <div class="wrap">
+      <div class="lab" data-in="0.2">What it delivers</div>
+      <h2 data-in="0.4" style="margin-top:10px">Less keying. <span class="blue">Faster</span> payment. <span class="red">Full</span> control.</h2>
+      <div class="stats">
+        <div class="stat card" data-in="1.0"><div class="big blue">&lt;<span data-count="48" data-cin="1.1" data-cdur="1.6">0</span>h</div><div class="d">receipt to ready-to-pay target</div></div>
+        <div class="stat card" data-in="1.4"><div class="big red"><span data-count="99" data-cin="1.5" data-cdur="1.6">0</span>%</div><div class="d">field accuracy target, with human review</div></div>
+        <div class="stat card" data-in="1.8"><div class="big grey">0</div><div class="d">templates to build or maintain</div></div>
+        <div class="stat card" data-in="2.2"><div class="big blue"><span data-count="100" data-cin="2.3" data-cdur="1.6">0</span>%</div><div class="d">of steps in the audit trail</div></div>
+      </div>
+      <div class="learn" data-in="3.6"><span class="pill info" style="font-size:24px">+</span><span>Gets sharper over time: GL choices your team confirms become examples for the next invoice.</span></div>
+      <div class="foot" data-in="4.2">Targets are ACSE’s proposed service levels, measured and reported monthly.</div>
+    </div>
+  </section>
+
+  <!-- ===== S11: CTA ===== -->
+  <section class="scene" id="s11" data-start="90.8" data-end="98">
+    <img id="wires2" src="assets/wires-cross.png" alt="">
+    <div class="center">
+      <img class="biglogo" src="assets/acse-logo.png" alt="ACSE Solutions" data-in="0.3" data-a="scale" data-dur="0.9">
+      <div class="prod" data-in="1.1"><span class="blue">Touchless AP</span> <span class="v-br"></span>for Oracle EBS</div>
+      <div class="rule" data-in="1.5" data-a="grow"></div>
+      <div class="cta" data-in="2.0" data-a="pop">Book a demo</div>
+      <div class="url" data-in="2.5">www.acsesolutions.com</div>
+      <img class="op" src="assets/oracle-partner.png" alt="Oracle Partner" data-in="3.0">
+    </div>
+  </section>
+
+  <img id="logo" src="assets/acse-logo.png" alt="ACSE Solutions">
+  <img id="partner" src="assets/oracle-partner.png" alt="Oracle Partner">
+  <div id="bar"><i></i><i></i><i></i></div>
+</div>
+
+<script>
+const Q = new URLSearchParams(location.search);
+const V = Q.get('fmt') === 'v';
+document.body.classList.add(V ? 'v' : 'h');
+if (V) document.querySelectorAll('.v-br').forEach(n => n.outerHTML = '<br>');
+const DURATION = 98;
+window.DURATION = DURATION;
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const eOut = p => 1 - Math.pow(1 - p, 3);
+const eInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const eBack = p => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const lerp = (a, b, p) => a + (b - a) * p;
+
+const scenes = [...document.querySelectorAll('.scene')].map(el => ({ el, s: +el.dataset.start, e: +el.dataset.end, id: el.id }));
+scenes.forEach(sc => {
+  sc.ins = [...sc.el.querySelectorAll('[data-in]')];
+  sc.types = [...sc.el.querySelectorAll('[data-type]')];
+  sc.types.forEach(n => n.dataset.full = n.textContent);
+  sc.counts = [...sc.el.querySelectorAll('[data-count]')];
+  sc.hls = [...sc.el.querySelectorAll('[data-hl]')];
+  sc.states = [...sc.el.querySelectorAll('[data-state]')].map(n => ({ n, steps: n.dataset.state.split('|').map(s => { const [t, c, txt] = s.split(':'); return { t: +t, c, txt }; }) }));
+});
+
+function animIn(n, lt) {
+  const d = +n.dataset.in, dur = +(n.dataset.dur || 0.7), a = n.dataset.a || 'up';
+  const p = clamp((lt - d) / dur);
+  const e = a === 'pop' ? eBack(p) : eOut(p);
+  let op = clamp(p * 2.2), tr = 'none', sc = 'none';
+  switch (a) {
+    case 'up': tr = `0 ${(1 - e) * 36}px`; break;
+    case 'left': tr = `${-(1 - e) * 60}px 0`; break;
+    case 'right': tr = `${(1 - e) * 60}px 0`; break;
+    case 'drop': tr = `0 ${-(1 - e) * 220}px`; op = clamp(p * 3); break;
+    case 'scale': sc = `${0.92 + 0.08 * e}`; break;
+    case 'pop': sc = `${Math.max(0, e)}`; op = clamp(p * 4); break;
+    case 'grow': op = p > 0 ? 1 : 0;
+      sc = (V && n.classList.contains('link')) ? `1 ${e}` : `${e} 1`;
+      if (!n.classList.contains('link')) n.style.transformOrigin = getComputedStyle(n).marginLeft === getComputedStyle(n).marginRight && n.closest('.center') ? 'center' : 'left center';
+      break;
+    case 'fade': break;
+  }
+  n.style.opacity = op; n.style.translate = tr; n.style.scale = sc;
+}
+
+function typeText(n, lt) {
+  const t0 = +n.dataset.type, full = n.dataset.full;
+  const k = Math.floor(clamp((lt - t0) / 0.45) * full.length);
+  n.textContent = full.slice(0, k);
+  n.style.opacity = 1;
+}
+
+/* ---------- scene hooks ---------- */
+const hooks = {};
+
+// S1: invoice pile drops in
+const pile = document.getElementById('pile');
+const papers = [];
+for (let i = 0; i < 8; i++) {
+  const p = document.createElement('div'); p.className = 'paper';
+  p.innerHTML = '<b class="t"></b><b class="s"></b><b></b><b class="s"></b><b></b><b></b><b class="m"></b><b class="m"></b>';
+  pile.insertBefore(p, pile.firstChild.nextSibling);
+  papers.push({ el: p, rot: [-9, 6, -4, 10, -12, 3, -6, 8][i], x: [-40, 30, -10, 50, -50, 10, -25, 35][i], y: 120 - i * 18, t: 0.7 + i * 0.32 });
+}
+pile.appendChild(pile.querySelector('.backlog'));
+hooks.s1 = lt => {
+  papers.forEach(pp => {
+    const p = clamp((lt - pp.t) / 0.55), e = eOut(p);
+    pp.el.style.opacity = clamp(p * 3);
+    pp.el.style.transform = `translate(${pp.x}px, ${pp.y - (1 - e) * (V ? 160 : 420)}px) rotate(${pp.rot * (0.4 + 0.6 * e)}deg)`;
+  });
+};
+
+// S2: wires sweep in
+const wires = document.getElementById('wires');
+hooks.s2 = lt => {
+  const e = eInOut(clamp(lt / 2.2));
+  wires.style.clipPath = `inset(0 ${100 - 100 * e}% 0 0)`;
+  wires.style.translate = `${-lt * 6}px -50%`;
+};
+
+// S4: scan bar
+const scan = document.getElementById('scan'), inv = document.getElementById('inv');
+hooks.s4 = lt => {
+  const p = clamp((lt - 1.4) / 6.2);
+  scan.style.top = `${lerp(-90, inv.offsetHeight, eInOut(p))}px`;
+  scan.style.opacity = p > 0 && p < 1 ? 1 : 0;
+};
+
+// S7: cursor, confirm, approve
+const cursor = document.getElementById('cursor'), ripple = document.getElementById('ripple');
+const confirmBtn = document.getElementById('confirm'), approveBtn = document.getElementById('approve');
+const flagrow = document.getElementById('flagrow'), flagwhy = document.getElementById('flagwhy'), stamp = document.getElementById('stamp');
+function center(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+hooks.s7 = lt => {
+  const W = V ? 1080 : 1920, H = V ? 1920 : 1080;
+  const start = [W * 0.92, H * 0.95];
+  const c1 = center(confirmBtn), c2 = center(approveBtn);
+  const T1 = 3.0, T2 = 5.4;  // click times
+  let pos;
+  if (lt < 2.0) pos = start;
+  else if (lt < T1) pos = [lerp(start[0], c1[0], eInOut(clamp((lt - 2.0) / 0.9))), lerp(start[1], c1[1], eInOut(clamp((lt - 2.0) / 0.9)))];
+  else if (lt < 4.3) pos = c1;
+  else pos = [lerp(c1[0], c2[0], eInOut(clamp((lt - 4.3) / 0.9))), lerp(c1[1], c2[1], eInOut(clamp((lt - 4.3) / 0.9)))];
+  cursor.style.opacity = clamp((lt - 1.8) * 4) * (1 - clamp((lt - 7.6) * 3));
+  cursor.style.translate = `${pos[0] - 6}px ${pos[1] - 4}px`;
+  // ripple on each click
+  let rp = -1, rc = null;
+  if (lt >= T1 && lt < T1 + 0.5) { rp = (lt - T1) / 0.5; rc = c1; }
+  if (lt >= T2 && lt < T2 + 0.5) { rp = (lt - T2) / 0.5; rc = c2; }
+  if (rp >= 0) { ripple.style.opacity = 1 - rp; ripple.style.translate = `${rc[0] - 45}px ${rc[1] - 45}px`; ripple.style.scale = `${0.4 + rp}`; }
+  else ripple.style.opacity = 0;
+  // confirm state
+  const confirmed = lt >= T1 + 0.15;
+  flagrow.style.background = confirmed ? 'var(--palegreen)' : 'var(--palered)';
+  flagrow.style.color = confirmed ? 'var(--green)' : 'var(--red)';
+  confirmBtn.textContent = confirmed ? 'Confirmed ✓' : 'Confirm';
+  confirmBtn.style.borderColor = confirmed ? 'var(--green)' : 'var(--red)';
+  confirmBtn.style.color = confirmed ? 'var(--green)' : 'var(--red)';
+  flagwhy.textContent = confirmed ? 'Confirmed by the clerk and recorded in the audit trail.' : 'Printed terms are not an exact Oracle name. Closest match suggested.';
+  flagwhy.style.color = confirmed ? 'var(--green)' : 'var(--red)';
+  confirmBtn.style.scale = (lt >= T1 && lt < T1 + 0.15) ? '0.94' : '1';
+  approveBtn.style.scale = (lt >= T2 && lt < T2 + 0.15) ? '0.96' : '1';
+  approveBtn.style.background = lt >= T2 + 0.15 ? 'var(--green)' : 'var(--blue)';
+  const sp = clamp((lt - (T2 + 0.35)) / 0.5);
+  stamp.style.opacity = clamp(sp * 3); stamp.style.scale = sp > 0 ? `${lerp(1.6, 1, eOut(sp))}` : '0';
+};
+
+// S8: data packet travels the pipe
+const dot = document.getElementById('dot');
+hooks.s8 = lt => {
+  const pipe = dot.parentElement;
+  const len = V ? pipe.offsetHeight - 22 : pipe.offsetWidth - 22;
+  const p = ((lt - 2.5) % 1.1) / 1.1;
+  const on = lt > 2.5 && lt < 4.7;
+  dot.style.opacity = on ? 1 : 0;
+  if (V) dot.style.top = `${eInOut(p) * len}px`; else dot.style.left = `${eInOut(p) * len}px`;
+};
+
+/* ---------- master seek ---------- */
+const logo = document.getElementById('logo'), partner = document.getElementById('partner'), bowl = document.getElementById('bowl');
+function seek(t) {
+  for (const sc of scenes) {
+    const last = sc.id === 's11';
+    const fi = sc.s === 0 ? 1 : clamp((t - sc.s) / 0.4);
+    const fo = last ? 1 : clamp((sc.e - t) / 0.4);
+    const o = (t >= sc.s && t <= sc.e) ? Math.min(fi, fo) : 0;
+    sc.el.style.opacity = o;
+    sc.el.style.visibility = o > 0 ? 'visible' : 'hidden';
+    if (o <= 0) continue;
+    const lt = t - sc.s;
+    sc.ins.forEach(n => animIn(n, lt));
+    sc.types.forEach(n => typeText(n, lt));
+    sc.counts.forEach(n => { const p = eOut(clamp((lt - +n.dataset.cin) / +n.dataset.cdur)); n.textContent = Math.round(+n.dataset.count * p).toLocaleString('en-US'); });
+    sc.hls.forEach(n => { const p = clamp((lt - +n.dataset.hl) / 0.35); n.style.boxShadow = `0 0 0 2px rgba(44,165,217,${p})`; n.style.background = `rgba(44,165,217,${0.13 * p})`; });
+    sc.states.forEach(({ n, steps }) => { let cur = null; steps.forEach(s => { if (lt >= s.t) cur = s; }); if (cur) { n.className = 'pill ' + cur.c; n.textContent = cur.txt; } });
+    if (hooks[sc.id]) hooks[sc.id](lt);
+  }
+  // corner logos step aside for the closing logo
+  const lo = 1 - clamp((t - 90.8) / 0.4);
+  logo.style.opacity = lo; partner.style.opacity = lo;
+  bowl.style.translate = `${Math.sin(t / 9) * 30}px ${Math.cos(t / 11) * 10}px`;
+}
+window.seek = seek;
+
+// Preview: open index.html (or ?fmt=v) in a browser and it plays; ?t=12 freezes a frame.
+if (!Q.has('render')) {
+  if (Q.has('t')) document.fonts.ready.then(() => seek(+Q.get('t')));
+  else document.fonts.ready.then(() => { const t0 = performance.now(); const loop = () => { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); }; loop(); });
+}
+</script>
+</body>
+</html>

@@ -26,3 +26,7 @@ attachments/
 docker/.wslconfig
 .impeccable/hook.cache.json
 .claude/settings.local.json
+
+# Demo video: rendered output and the TTS model weights (the voice model is 310 MB)
+/marketing/demo-video/out/
+/marketing/demo-video/tts/
