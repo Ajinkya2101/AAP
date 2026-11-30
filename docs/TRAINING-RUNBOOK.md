@@ -11,6 +11,20 @@ Replace `<time>` with the run folder's timestamp. Background and settings: [trai
   `docker compose --profile gpu start vllm`
 - **LoRA rank above 16:** package and serve need the override shown in steps 5 and 6.
 
+Paste once per PowerShell window. It waits until vLLM serves a model; an evaluation started earlier fails with
+"Connection error":
+
+```powershell
+function Wait-Vllm($name, $minutes = 15) {
+    $end = (Get-Date).AddMinutes($minutes)
+    while ((Get-Date) -lt $end) {
+        try { if ((Invoke-RestMethod http://127.0.0.1:8100/v1/models -TimeoutSec 5).data.id -contains $name) { "$name is ready"; return } } catch {}
+        Start-Sleep 5
+    }
+    throw "vLLM did not serve $name in $minutes min (docker logs aap-vllm-1)"
+}
+```
+
 ## 1. Preflight
 
 ```powershell
@@ -34,7 +48,7 @@ $env:VLLM_BASE_URL = "http://127.0.0.1:8100/v1"
 $env:LLM_BACKEND = "stub"
 uv run python -m aap.decide.evaluate --dataset $DS --split dev    # floor
 
-(Invoke-RestMethod http://127.0.0.1:8100/v1/models).data.id       # wait until vLLM answers
+Wait-Vllm qwen2.5-vl-7b                                           # vLLM needs minutes to load after a GPU job
 $env:LLM_BACKEND = "vllm"
 uv run python -m aap.decide.evaluate --dataset $DS --split dev --model qwen2.5-vl-7b   # S1, untrained
 ```
@@ -80,7 +94,7 @@ $RUN = "runs/b-qlora-<time>"                                      # or the trial
 ```powershell
 # rank 32 only: $env:VLLM_MAX_LORA_RANK = "32"
 docker compose -f docker-compose.yml -f docker-compose.lora.yml --profile gpu up -d --no-deps vllm
-(Invoke-RestMethod http://127.0.0.1:8100/v1/models).data.id       # wait for qwen2.5-vl-7b-kk-decide
+Wait-Vllm qwen2.5-vl-7b-kk-decide
 
 $DS = "test-data-kk\decide-b-2026-11-23"
 $env:LLM_BACKEND = "vllm"; $env:VLLM_BASE_URL = "http://127.0.0.1:8100/v1"
@@ -145,4 +159,5 @@ Get-Content training\runs\sweeps\b-screen-<time>\leaderboard.md -Wait
 | Dev loss rises while training loss falls | Overfitting | Nothing: `best/` keeps the best checkpoint |
 | `gpu` near 24 GB (normal: about 21) | Spills into system RAM, half speed | Free the GPU; keep batch size 1 |
 | pstate above P0 or low power under load | Throttling | Check AC power and the power mode |
+| "Connection error" / "Server disconnected" in an evaluation | vLLM is still loading | `Wait-Vllm`, then run it again |
 | "Application Control policy has blocked this file" | Windows blocked a DLL on the host | Run the command again |
