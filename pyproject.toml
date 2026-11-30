@@ -1,6 +1,6 @@
 [project]
 name = "aap"
-version = "0.1.0"
+version = "0.2.0"
 description = "ACSE Autonomous AP: invoice pipeline, agent layer and mock Oracle EBS"
 requires-python = ">=3.12,<3.13"
 dependencies = [
