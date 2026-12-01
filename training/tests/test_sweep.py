@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from aap_train.config import load_config, local_base
-from aap_train.sweep import leaderboard, run_sweep, trials
+from aap_train.sweep import _check_bayes, leaderboard, run_sweep, trials
 
 
 def test_grid_is_every_combination_with_linked_keys():
@@ -36,7 +36,7 @@ def test_random_is_seeded_distinct_and_in_range():
 
 
 def test_distributions_are_refused_in_a_grid():
-    with pytest.raises(ValueError, match="random only"):
+    with pytest.raises(ValueError, match="random / bayes only"):
         trials({"strategy": "grid", "space": {"train.learning_rate": {"uniform": [0.0, 1.0]}}})
 
 
@@ -115,6 +115,11 @@ def test_shipped_sweeps_are_valid():
     for path in Path("configs/sweeps").glob("*.yaml"):
         spec = yaml.safe_load(path.read_text(encoding="utf-8"))
         base = (path.parent / spec["base"]).resolve()
+        if spec["strategy"] == "bayes":
+            assert _check_bayes(spec, base, spec["name"])
+            continue
+        if spec.get("pick"):
+            spec["picked"] = [{"train.learning_rate": 1e-4, "method.rank": 8, "method.alpha": 16}]
         for t in trials(spec):
             load_config(base, {**t["overrides"], "name": f"{spec['name']}-{t['id']}"})
 

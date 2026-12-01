@@ -42,9 +42,48 @@ def keep_best(checkpoint: Path, best: Path) -> None:
     the optimiser and trainer state are not needed to serve it."""
     import shutil
 
+    new = best.with_name(best.name + ".new")        # never a half-copied best/ (power cut): copy, then swap
+    if new.exists():
+        shutil.rmtree(new)
+    shutil.copytree(checkpoint, new, ignore=shutil.ignore_patterns(*TRAINER_STATE_FILES))
     if best.exists():
         shutil.rmtree(best)
-    shutil.copytree(checkpoint, best, ignore=shutil.ignore_patterns(*TRAINER_STATE_FILES))
+    new.rename(best)
+
+
+def is_better(new: float | None, old: float | None) -> bool:
+    """A score to keep: finite, and above the one kept (a NaN score is never kept and never blocks one)."""
+    import math
+
+    if new is None or not math.isfinite(new):
+        return False
+    return old is None or not math.isfinite(old) or new > old
+
+
+def last_checkpoint(checkpoints: Path) -> Path | None:
+    """The newest complete checkpoint. The trainer writes trainer_state.json last; a power cut can leave a
+    folder without it, or with empty or zero-filled files."""
+    import json
+    import zipfile
+
+    for ckpt in sorted(checkpoints.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[-1]), reverse=True):
+        try:
+            state = json.loads((ckpt / "trainer_state.json").read_text(encoding="utf-8"))
+            if state.get("global_step") != int(ckpt.name.split("-")[-1]):
+                continue
+            for f in ckpt.glob("*.safetensors"):
+                with f.open("rb") as fh:            # header length + JSON header, and every byte it promises
+                    size = int.from_bytes(fh.read(8), "little")
+                    header = json.loads(fh.read(size))
+                ends = [v["data_offsets"][1] for k, v in header.items() if k != "__metadata__"]
+                if f.stat().st_size != 8 + size + max(ends, default=0):
+                    raise ValueError("cut short")
+            if not all(zipfile.is_zipfile(f) for f in ckpt.iterdir() if f.suffix in (".pt", ".pth")):
+                continue
+        except (OSError, ValueError, KeyError, MemoryError, OverflowError):
+            continue
+        return ckpt
+    return None
 
 
 def _callbacks(run: Any, cfg: RunCfg, processor: Any, dev: list[Any]) -> list[Any]:
@@ -65,10 +104,13 @@ def _callbacks(run: Any, cfg: RunCfg, processor: Any, dev: list[Any]) -> list[An
             from .evaluate import score_checkpoint
 
             summary = score_checkpoint(model, processor, dev, cfg)
+            per_example = summary.pop("per_example", None)
             ckpt = f"checkpoints/checkpoint-{state.global_step}"
             run.log(event="dev", step=state.global_step, checkpoint=ckpt, mode=cfg.eval.mode, **summary)
+            if per_example:
+                run.log_dev(step=state.global_step, checkpoint=ckpt, **per_example)
             best = run.read_json("best.json")
-            if best is None or summary["score"] > (best.get("score") or -1):
+            if is_better(summary["score"], (best or {}).get("score")):
                 keep_best(run.path / ckpt, run.path / "best")
                 run.write_json("best.json", {"checkpoint": "best", "from": ckpt, "step": state.global_step, **summary})
 
@@ -143,8 +185,9 @@ def train(cfg: RunCfg, *, resume: Path | None = None, skip_envcheck: bool = Fals
                       callbacks=_callbacks(run, cfg, processor, dev_ex))
     last = None
     if resume:
-        ckpts = sorted(run.checkpoints.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[-1]))
-        last = str(ckpts[-1]) if ckpts else None
+        ckpt = last_checkpoint(run.checkpoints)
+        last = str(ckpt) if ckpt else None
+        print(f"[train] resuming from {ckpt.name if ckpt else 'the start (no complete checkpoint)'}")
     result = trainer.train(resume_from_checkpoint=last)
     run.log(event="train_end", **{k: v for k, v in result.metrics.items() if isinstance(v, int | float)})
     trainer.save_model(str(run.path / "final"))

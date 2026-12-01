@@ -2,7 +2,10 @@
 
     python -m aap_train.evaluate --run runs/<run> [--checkpoint best] [--limit 20] [--mode loss|generate]
 
-- loss (default): the mean loss on the answer tokens, teacher forced; the score is -loss.
+- loss (default): the mean loss on the answer tokens, teacher forced; the score is -loss. Also `exact`: the
+  share of examples whose every answer token is the model's first choice given the target so far, which is
+  when greedy decoding would give exactly that answer. Both per example in dev_scores.jsonl (dev order, no
+  ids), so that two trials can be compared on the same invoices (aap_train.sweep).
 - generate: greedy generation, the prompt exactly as in training, scored field by field
   (aap_train.metrics). Free generation is not the served decoding (vLLM enforces the JSON schema), so
   invented keys make answers invalid here that would be valid in production.
@@ -45,7 +48,8 @@ def generate(model: Any, processor: Any, ex: Example, max_new_tokens: int) -> st
 
 def dev_loss(model: Any, processor: Any, examples: list[Example], *, max_seq_len: int = 8192,
              limit: int | None = None) -> dict[str, Any]:
-    """Mean loss over the answer tokens of the dev examples (each answer token weighs the same)."""
+    """Mean loss over the answer tokens of the dev examples (each answer token weighs the same), and per
+    example its summed loss and whether every answer token is the model's first choice."""
     import torch
 
     from .collate import IGNORE, Collator, encode
@@ -55,6 +59,8 @@ def dev_loss(model: Any, processor: Any, examples: list[Example], *, max_seq_len
     tok = getattr(processor, "tokenizer", processor)
     collate = Collator(tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id)
     total, tokens, skipped = 0.0, 0, 0
+    nll: list[float] = []
+    exact: list[int] = []
     t0 = time.monotonic()
     for ex in examples[:limit]:
         enc = encode(ex, processor, max_seq_len)
@@ -64,14 +70,20 @@ def dev_loss(model: Any, processor: Any, examples: list[Example], *, max_seq_len
         batch = {k: v.to(model.device) for k, v in collate([enc]).items()}
         with torch.no_grad():
             # the model's own (shifted, answer-only) mean loss: the same computation as a training step
-            loss = model(**batch).loss
-        n = int((batch["labels"][:, 1:] != IGNORE).sum())
-        total, tokens = total + float(loss) * n, tokens + n
+            out = model(**batch)
+        answer = batch["labels"][0, 1:] != IGNORE
+        n = int(answer.sum())
+        total, tokens = total + float(out.loss) * n, tokens + n
+        nll.append(round(float(out.loss) * n, 5))
+        exact.append(int(bool((out.logits[0, :-1][answer].argmax(-1) == batch["labels"][0, 1:][answer]).all())))
+        del out
     if was_training:
         model.train()
     mean = total / tokens if tokens else float("nan")
     return {"examples": len(examples[:limit]) - skipped, "answer_tokens": tokens, "loss": round(mean, 5),
-            "score": -mean, "seconds_per_example": round((time.monotonic() - t0) / max(len(examples[:limit]), 1), 2)}
+            "exact": round(sum(exact) / len(exact), 4) if exact else None, "score": -mean,
+            "seconds_per_example": round((time.monotonic() - t0) / max(len(examples[:limit]), 1), 2),
+            "per_example": {"nll": nll, "exact": exact}}
 
 
 def score_checkpoint(model: Any, processor: Any, examples: list[Example], cfg: Any) -> dict[str, Any]:
@@ -129,6 +141,9 @@ def main(argv: list[str] | None = None) -> int:
     if a.limit:
         cfg.eval.limit = a.limit
     summary = score_checkpoint(model, processor, ds.splits[a.split], cfg)
+    per_example = summary.pop("per_example", None)
+    if per_example and a.split == "dev" and not cfg.eval.limit and str(ckpt) == "best":
+        run.log_dev(step=(run.read_json("best.json") or {}).get("step"), checkpoint="best", **per_example)
     run.log(event="evaluate", split=a.split, mode=cfg.eval.mode, checkpoint=str(ckpt) if ckpt else "base", **summary)
     print(summary)
     return 0

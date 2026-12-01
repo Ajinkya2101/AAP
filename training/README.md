@@ -120,7 +120,7 @@ vLLM holds about 15 GB while it runs: stop it for training (`docker compose --pr
 
 `runs/<name>-<UTC time>/`: `config.yaml`, `run.json` (dataset fingerprint and counts, git commit,
 environment, trainable parameters, examples left out as too long), `metrics.jsonl` (loss, learning rate,
-peak GPU memory, dev scores), `checkpoints/`, `best/` + `best.json` (the checkpoint with the best dev
+peak GPU memory, dev scores), `dev_scores.jsonl` (loss and exactness per dev example, no ids), `checkpoints/`, `best/` + `best.json` (the checkpoint with the best dev
 score), `final/`, and after packaging `adapter/` or `model/`.
 
 The dev score only chooses the checkpoint. `eval.mode: loss` (default) is the loss on the answer tokens.
@@ -135,7 +135,8 @@ model (`python -m aap.eval`, pipeline 1).
   `test-data-kk/`. Everything stays on the project machine.
 - W&B is optional (`logging.wandb: true`, `uv sync --extra wandb`): metrics and the config only, offline
   unless `logging.wandb_mode: online`; no tables, predictions, images, code or model artifacts.
-- No training on client invoices before the written approval (J-1) and the decision rule (CLIENT-DATA P7).
+- No training on client invoices before the written approval (J-1, approved; confirmed 2026-12-01) and the
+  decision rule (CLIENT-DATA P7).
 - A smoke run proves the pipeline works; its scores say nothing about client invoices.
 
 ## Green light for the first real run (adapter B)
@@ -144,7 +145,7 @@ Start `train.bat run configs/b-qlora.yaml` (or the HPO) only when every line hol
 
 | # | Condition | How to check | 2026-11-23 |
 |---|---|---|---|
-| G1 | Written approval to train on the client's records (J-1, Jayesh / Siva) | the email | ❌ open: asked in the 11-20 email |
+| G1 | Written approval to train on the client's records (J-1, Jayesh / Siva) | the email | ✅ approved (confirmed 2026-12-01) |
 | G2 | The image builds and the GPU checks pass in it | `train.bat build`, `train.bat check` | ✅ |
 | G3 | Unit tests and the tiny end-to-end run pass in the container | `train.bat test`, `train.bat smoke` | ✅ 36 passed; smoke ok |
 | G4 | The dataset passes the contract, nothing too long | `train.bat dry configs/b-qlora.yaml` | ✅ 2,000 / 52, 0 too long at 5,120 |
@@ -154,43 +155,62 @@ Start `train.bat run configs/b-qlora.yaml` (or the HPO) only when every line hol
 
 ## HPO (hyperparameter search)
 
-`python -m aap_train.sweep` runs a sweep file from `configs/sweeps/`: a grid (every combination) or a
-random search over any key of a run config, one trial after another (one GPU), each trial an ordinary
-run in its own process. Results: `runs\sweeps\<sweep>-<time>\leaderboard.md` (ranked by dev loss),
-`trials.jsonl` (one line per trial), each trial's run folder next to them.
+`python -m aap_train.sweep` runs a sweep file from `configs/sweeps/` over any key of a run config, one trial
+after another (one GPU), each trial an ordinary run in its own process. Results:
+`runs\sweeps\<sweep>-<time>\leaderboard.md` (ranked by dev loss), `trials.jsonl` (one line per trial), each
+trial's run folder next to them.
+
+| `strategy` | Trials |
+|---|---|
+| `grid` | Every combination |
+| `random` | `trials` samples |
+| `bayes` | Proposed one by one by a Gaussian process (Optuna `GPSampler`, `aap_train.bayes`) from all trials so far, including those of earlier sweeps (`warm_start`) |
 
 ```bat
-train.bat sweep configs/sweeps/b-screen.yaml --dry-run          :: list and validate the trials (no GPU)
-train.bat sweep configs/sweeps/b-screen.yaml                    :: GPU: run them all
-train.bat sweep configs/sweeps/b-screen.yaml --max-trials 3     :: GPU: only 3 now ...
-train.bat resume-sweep runs/sweeps/b-screen-<time>              :: ... the rest later; also after a crash
-train.bat report runs/sweeps/b-screen-<time>                    :: the leaderboard
+train.bat sweep configs/sweeps/b-bayes.yaml --dry-run           :: validate; lists the trials / the next proposal (no GPU)
+train.bat sweep configs/sweeps/b-bayes.yaml                     :: GPU: run them all
+train.bat sweep configs/sweeps/b-bayes.yaml --max-trials 3      :: GPU: only 3 now ...
+train.bat resume-sweep runs/sweeps/b-bayes-<time>               :: ... the rest later; also after a crash or a power cut
+train.bat report runs/sweeps/b-bayes-<time>                     :: the leaderboard
+train.bat rescore runs/sweeps/b-screen-<time>                   :: GPU: per-example dev scores for trials run before 2026-12-01
 ```
+
+**After a power cut:** `resume-sweep`. Finished trials are kept; the interrupted one goes on from its last
+complete checkpoint (half-written ones are skipped). Start vLLM again yourself if it is needed.
 
 Writing a sweep: copy one of `configs/sweeps/` and edit `space`. A value list is a dimension; a list of
 dicts sets several keys together (`lora: [{method.rank: 8, method.alpha: 16}, ...]`); `fixed` applies to
-every trial; random sweeps also take `{loguniform: [lo, hi]}`, `{uniform: [lo, hi]}`, `{int: [lo, hi]}`.
+every trial; random and bayes also take `{loguniform: [lo, hi]}`, `{uniform: [lo, hi]}`, `{int: [lo, hi]}`.
+For bayes a list of numbers or dicts is ordered (write it small to large); `patience: n` stops after n trials
+in a row without a 2 % better loss; a warm start run with another dataset, budget or seed is refused; a failed
+trial counts as the worst one seen, two in a row stop the sweep. `pick: {from: [...], top: n, distinct:
+{key: ratio}}` (grid) takes the best settings of finished sweeps, so nothing is copied by hand.
 A single run is tried by hand with `--set`: `train.bat run configs/b-qlora.yaml --set train.learning_rate=3e-4 --set name=b-lr3`.
 
-**For adapter B, in this order** (measured 2026-11-23 on the RTX 5090 with a made-up probe at the real
-lengths: about 4 s per example per epoch at batch 1, plus about 1.5 s per dev example at each save; the full
-set is 2,000 examples, about 2.2 h per epoch; the real-only control 382, about 25 min):
+**For adapter B, in this order** (times from b-screen, 2026-11-30: 28-31 min per trial):
 
 | Stage | Sweep | What | Trials | Time |
 |---|---|---|---|---|
-| 1 | `b-screen.yaml` | learning rate {1e-4, 2e-4, 4e-4} × LoRA rank {8, 16, 32}, 600 examples, 1 epoch | 9 | about 7 h (a night) |
-| 2 | `b-refine.yaml` | around the winner, 1,000 examples: epochs {1, 2}, dropout, warmup, a narrower learning rate | 4 | about 7 h (a night) |
-| 3 | `b-data.yaml` | the winner on the full set vs the real-only control, 2 seeds each, 2 epochs | 4 | about 11 h (two nights: `--max-trials 2`, then `resume-sweep`) |
+| 1 | `b-screen.yaml` | learning rate {1e-4, 2e-4, 4e-4} × LoRA rank {8, 16, 32}, 600 examples, 1 epoch | 9 (7 done 2026-11-30; stopped by a power cut, the rest left to stage 2) | about 4.5 h |
+| 2 | `b-bayes.yaml` | Gaussian process from the stage 1 trials, same budget: learning rate, rank, dropout, warmup | up to 8 | about 4 h |
+| 3 | `b-promote.yaml` | the best 2 distinct settings on the full set, 2 epochs | 2 | about 6 h |
+| 4 | `b-data.yaml` | the stage 3 winner: full set, second seed; real-only control, 2 seeds | 3 | about 4 h |
 
-Stages 2 and 3 have `<-` marks: put the previous stage's winner there first. What matters, roughly in
-order: learning rate, epochs (B overfits quickly: the made-up probe's training loss fell from 0.6 to 0.001
-within 12 steps; watch the dev loss rise after its best step in `metrics.jsonl`), LoRA rank (8-32;
+Stages 1 and 2 share one budget because losses of different budgets cannot be compared; stage 3 checks on
+the full set, because the best learning rate for 75 steps need not be the best for 500. Epochs is not
+searched: `best/` keeps the best checkpoint. What matters, roughly in order: learning rate, LoRA rank (8-32;
 alpha = 2 × rank), then dropout and warmup. Batch size stays 1 (batch 2 needs 31 GB at these lengths and
 spills into system memory at half the speed), grad_accum 8, max_seq_len 5120 (the longest example is 4,240
 tokens).
 
-**How to read the result.** The dev loss ranks trials; it is not the decision. With 52 real dev invoices a
-difference of a few thousandths is noise: look at the seed spread in stage 3 before believing one.
+**The leaderboard's columns.** *Dev loss*: per answer token, what ranks. *Exact*: the share of dev invoices
+whose whole answer would come out right with greedy decoding; closer to the number that counts. *Nats per
+example vs rank 1*: the paired difference on the same 52 invoices ± its standard error; below about twice the
+error, two trials are not told apart. *Expected loss (GP)*: what the process expects at those settings, a lucky
+single trial pulled towards its neighbours.
+
+**How to read the result.** The dev loss ranks trials; it is not the decision. With 52 real dev invoices
+look at the paired difference and at the seed spread in stage 4 before believing one.
 Then, for the best 1-2 trials: `train.bat package <run> --slot decide`, serve with the LoRA override,
 and score with the application on dev (`aap.decide.evaluate --split dev --model qwen2.5-vl-7b-kk-decide`,
 section below); it must beat the floor (dev: 59.6 % invoices exact, 66.7 % lines, 2026-11-23) and the
@@ -205,5 +225,5 @@ uv run python -m aap.decide.evaluate --dataset test-data-kk\decide-b --split dev
 uv run python -m aap.decide.curve --dataset test-data-kk\decide-b --base-model models/Qwen2.5-VL-7B-Instruct
 ```
 
-Both append a line to `runs/eval-runs.jsonl` (headline numbers only). Training on client data waits for the J-1
+Both append a line to `runs/eval-runs.jsonl` (headline numbers only). Training on client data needs the J-1
 approval (rule above).

@@ -5,7 +5,7 @@ Replace `<time>` with the run folder's timestamp. Background and settings: [trai
 
 ## Before you start
 
-- **J-1:** steps 3-5 train on client records and need the written approval. Steps 1-2 do not.
+- **J-1:** steps 3-5 train on client records; approved (confirmed 2026-12-01).
 - **Power:** AC power, nothing else on the GPU.
 - **vLLM:** `train.bat` stops it for GPU jobs and starts it again. After Ctrl+C, start it yourself:
   `docker compose --profile gpu start vllm`
@@ -53,23 +53,25 @@ $env:LLM_BACKEND = "vllm"
 uv run python -m aap.decide.evaluate --dataset $DS --split dev --model qwen2.5-vl-7b   # S1, untrained
 ```
 
-## 3. HPO (optional, about 4 nights)
+## 3. HPO (optional, about 3 nights)
 
 ```powershell
-.\train.bat sweep configs/sweeps/b-screen.yaml                    # about 7 h
-.\train.bat report runs/sweeps/b-screen-<time>
-# put the winner at the "<-" marks in b-refine.yaml
-.\train.bat sweep configs/sweeps/b-refine.yaml                    # about 7 h
-# put the winner at the "<-" marks in b-data.yaml
-.\train.bat sweep configs/sweeps/b-data.yaml --max-trials 2
-.\train.bat resume-sweep runs/sweeps/b-data-<time>                # second night
+.\train.bat sweep configs/sweeps/b-screen.yaml                    # about 4.5 h (done 2026-11-30: 7 of 9 trials)
+.\train.bat sweep configs/sweeps/b-bayes.yaml                     # about 4 h: Bayesian search from the screen
+.\train.bat report runs/sweeps/b-bayes-<time>
+.\train.bat sweep configs/sweeps/b-promote.yaml                   # about 6 h: the best 2 on the full set
+.\train.bat sweep configs/sweeps/b-data.yaml                      # about 4 h: seeds and the real-only control
 ```
 
-Add `--dry-run` to a sweep to list its trials without training.
+Nothing is copied between the stages: each takes its settings from the finished ones (newest folder of that
+name). Add `--dry-run` to a sweep to see its trials (bayes: the next proposal) without training.
+
+Interrupted (power cut, crash): `.\train.bat resume-sweep runs/sweeps/<sweep>-<time>`. The interrupted trial goes
+on from its last complete checkpoint.
 
 ## 4. Train
 
-Skip this if `b-data` ran: it trains the same two datasets.
+Skip this if `b-promote` and `b-data` ran: they train the same two datasets.
 
 ```powershell
 .\train.bat run configs/b-qlora.yaml                              # about 4.5 h
@@ -151,7 +153,7 @@ Get-Content runs\eval-runs.jsonl -Tail 5 | ConvertFrom-Json | Select-Object at,s
 
 # F. Best checkpoint so far / sweep ranking
 Get-Content training\runs\b-qlora-<time>\best.json
-Get-Content training\runs\sweeps\b-screen-<time>\leaderboard.md -Wait
+Get-Content training\runs\sweeps\b-bayes-<time>\leaderboard.md -Wait
 ```
 
 | Sign | Meaning | Do |

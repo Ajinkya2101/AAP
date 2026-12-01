@@ -18,6 +18,7 @@ REM    train.bat resume RUN_FOLDER             continue an interrupted run      
 REM    train.bat sweep SWEEP.yaml [--dry-run] [--max-trials N]   HPO              [GPU]
 REM    train.bat resume-sweep SWEEP_FOLDER [--max-trials N]                       [GPU]
 REM    train.bat report SWEEP_FOLDER          a sweep's leaderboard
+REM    train.bat rescore SWEEP_FOLDER         per-example dev scores for its older trials     [GPU]
 REM    train.bat eval RUN_FOLDER [--checkpoint best or base] [--mode loss or generate]          [GPU]
 REM    train.bat package RUN_FOLDER --slot read or decide                                    [GPU]
 REM    train.bat shell                          a shell in the container
@@ -45,6 +46,7 @@ if /i "%CMD%"=="run"          (set "JOB=python -m aap_train.train --config %REST
 if /i "%CMD%"=="resume"       (set "JOB=python -m aap_train.train --config dummy --resume %REST%" & goto :gpu_job)
 if /i "%CMD%"=="sweep"        goto :sweep
 if /i "%CMD%"=="resume-sweep" (set "JOB=python -m aap_train.sweep --resume %REST%" & goto :gpu_job)
+if /i "%CMD%"=="rescore"      (set "JOB=python -m aap_train.sweep --rescore %REST%" & goto :gpu_job)
 if /i "%CMD%"=="eval"         (set "JOB=python -m aap_train.evaluate --run %REST%" & goto :gpu_job)
 if /i "%CMD%"=="package"      (set "JOB=python -m aap_train.package --run %REST%" & goto :gpu_job)
 echo [ERROR] Unknown command: %CMD%

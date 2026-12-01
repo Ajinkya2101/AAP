@@ -236,7 +236,7 @@ S2 adapter B.
 | F5 | B's dataset from the keyed records, offline score, learning-curve runner, run log (T2, E5) | ✅ built; stub floor measured |
 | F6 | S0 / S1 on dev, then test (E6) | ⏸ D-1 (gold set) |
 | F6b | B's December dataset: 10 suppliers × 200 train examples (real + synthetic copies), held-out supplier, sample-file invoices in test, real-only control (PLAN-MODEL-JSON T2b) | ✅ 2026-11-23: train 2,000 / control 382, dev 52, test 109 (17 with a file) |
-| F7 | Train B, learning curve (T4), with and without the synthetic copies | ⏸ J-1 (the keyed records are enough) |
+| F7 | Train B, learning curve (T4), with and without the synthetic copies | 🟠 J-1 approved (confirmed 2026-12-01); HPO in progress |
 | F8 | Train A, if the decision rule says so (T5) | ❌ dropped for December (2026-11-23): no real pages to train on that are not also the only test |
 
 ## 6. Inputs awaited
@@ -260,7 +260,7 @@ Requested on 2026-11-03. The full explanation of each item is in the email; this
 | B-9 | Vikram | Business rules behind the mandatory fields: Trading Partner = supplier name? terms date basis, GL date policy, payment currency; which fields AP leaves to Oracle defaults | A1, A3 | new | ⏸ |
 | B-10 | Vikram | A test import of 10-20 JSONs into the internal instance once the suppliers are set up there | D5 | early December | ⏸ new |
 | B-8 | Vikram | Push method (open interface + import, or API); instance access is not expected before December | A1 field names | 2026-11-07 | ⏸ |
-| J-1 | Jayesh | Written approval to store and train on the client invoices | C5, E2, F7, F8 | 2026-11-07 | ⏸ now blocks training adapter B, whose data is ready |
+| J-1 | Jayesh | Written approval to store and train on the client invoices | C5, E2, F7, F8 | 2026-11-07 | ✅ approved (confirmed 2026-12-01) |
 
 Already received: 5 sample PDFs and `APILOAD_20251118.csv` (2026-10-23); `pay_terms.xlsx` and
 `pay_method.xlsx` (2026-11-02); `AI AP Excel.xlsx` from Vikram (2026-11-04, `data_received/Vikram/`);

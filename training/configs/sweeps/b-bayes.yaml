@@ -1,0 +1,26 @@
+# Stage 2 of adapter B's HPO: Bayesian optimisation (aap_train.bayes: a Gaussian process), started from the
+# b-screen trials. Same budget as b-screen (600 examples, 1 epoch, save every 25 steps): losses of different
+# budgets cannot be compared, and a warm start with other settings is refused. Epochs is not searched: best/
+# keeps the best checkpoint. A trial is about 28-31 min; 8 trials about 4 h, one evening; fewer when 4 in a
+# row bring nothing. After a power cut: resume-sweep (an interrupted trial goes on from its last checkpoint).
+#   train.bat sweep configs/sweeps/b-bayes.yaml --dry-run
+#   train.bat sweep configs/sweeps/b-bayes.yaml
+name: b-bayes
+base: ../b-qlora.yaml
+strategy: bayes
+trials: 8
+patience: 4
+seed: 11
+warm_start: [b-screen]
+fixed:
+  data.limit_train: 600
+  train.epochs: 1
+  train.save_steps: 25
+space:
+  train.learning_rate: {loguniform: [5.0e-5, 6.0e-4]}
+  lora:                                             # ordered: equal steps for the process
+    - {method.rank: 8, method.alpha: 16}
+    - {method.rank: 16, method.alpha: 32}
+    - {method.rank: 32, method.alpha: 64}           # packaging and serving need the rank-32 override (runbook)
+  method.dropout: {uniform: [0.0, 0.1]}
+  train.warmup_ratio: {uniform: [0.0, 0.1]}

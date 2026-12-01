@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Status | T0-T5 done (2026-11-09: 7B smoke runs for A and B, both adapters served by vLLM); T6 on the tiny model; T7: B's real dataset and the learning-curve runner are ready (2026-11-12), the runs wait for J-1 |
+| Status | T0-T5 done (2026-11-09: 7B smoke runs for A and B, both adapters served by vLLM); T6 on the tiny model; T7: B's real dataset and the learning-curve runner are ready (2026-11-12); J-1 approved (confirmed 2026-12-01), the HPO of B is in progress (README, "HPO") |
 | Scope | Everything needed to fine-tune, check and serve adapter A (reading) and adapter B (Oracle fields) of [PLAN-MODEL-JSON.md](PLAN-MODEL-JSON.md), ready before the real training data exists |
 | Where | `training/` at the repository root: its own Python project, its own container. The application (`src/aap`) writes the datasets; `training/` reads them and never imports `aap` |
 | Builds on | CLIENT-DATA P6-P7, [FINETUNING-SCOPE.md](FINETUNING-SCOPE.md), `aap.finetune.export` |
@@ -108,7 +108,7 @@ the smoke dataset uses a made-up context pack with the same keys.
 training/
   README.md                 how to run; the rules in §8
   pyproject.toml            own uv project: torch (cu128), transformers, peft, accelerate, bitsandbytes,
-                            pillow, pyyaml, pydantic; extra "wandb"; dev: pytest, ruff
+                            pillow, pyyaml, pydantic, optuna, scipy; extra "wandb"; dev: pytest, ruff
   Dockerfile                PyTorch CUDA 12.8 base; the project installed; no application code
   configs/
     smoke-a-qlora.yaml      synthetic, few steps: plumbing only
@@ -146,9 +146,13 @@ datasets, the git commit), runs the live source (`PYTHONPATH`, no rebuild after 
 the base weights from the stack's `models` volume (`AAP_TRAIN_MODEL_DIR=/models`: a hub name such as
 `Qwen/Qwen2.5-VL-7B-Instruct` resolves to `/models/Qwen2.5-VL-7B-Instruct`, the weights vLLM serves).
 
-**HPO** (`aap_train.sweep`, `configs/sweeps/`): grid or random sweeps over any config key; each trial
-an ordinary run in its own process, the leaderboard by dev loss; resumable, failures recorded. It
-ranks trials only: the adapter used is chosen by serving the best trials and scoring them with the
+**HPO** (`aap_train.sweep`, `configs/sweeps/`): grid, random or Bayesian sweeps over any config key; each
+trial an ordinary run in its own process, the leaderboard by dev loss; resumable (an interrupted trial from
+its last complete checkpoint), failures recorded. Bayesian since 2026-12-01 (`aap_train.bayes`, Optuna's
+Gaussian process, started from the screen's trials): a random search of 4 trials learned nothing from the
+screen. TPE and Hyperband were not chosen: they need about 100 trials, we can afford about 20. No pruning:
+the process learns only from completed trials, and stopping at step 50 of 75 saves 9 min. The HPO ranks
+trials only: the adapter used is chosen by serving the best trials and scoring them with the
 application on dev, and test is scored once at the end (README, "HPO").
 
 **Run directory** `training/runs/<name>-<UTC time>/`: the resolved config, dataset hash, git commit,
@@ -220,7 +224,7 @@ Defaults are starting points for the real runs; the smoke configs use a handful 
 | T4 | Adapter B contract with a made-up context pack; smoke dataset and smoke run B | ✅ `aap.finetune.chat decide-smoke` (context pack `smoke/0`, 55 examples, about 500 tokens each); 7B: 10 steps in 28 s, 13.3 GB peak, dev loss 0.576 -> 0.0025 (an easy made-up task: plumbing only) |
 | T5 | vLLM: `--enable-lora` behind a compose setting, two adapters, `EXTRACT_MODEL` / `DECIDE_MODEL`, rollback; verify fp8 base + LoRA and text-only B | ✅ `docker-compose.lora.yml`, slots, verified (§7); `DECIDE_MODEL` / `DECIDE_ADAPTER_MODEL` came with the adapter B node (2026-11-12, `agents/nodes/decide.py`); vLLM back on the default setup afterwards |
 | T6 | `lora_projector` merge and `full` on 3B, smoke only | 🟠 both methods train and package (merged `model/`) on the tiny model; the 3B full run not tried yet |
-| T7 | Real runs: B on the train split (learning curve), A only if the decision rule says so | ⏸ J-1. Ready: B's dataset from the 11-09 keyed records (`aap.finetune.chat decide`: 490 / 66 / 97, max 3,513 tokens, `--dry-run` passes), `python -m aap.decide.curve` (25 / 50 / 100 %, `--dry-run` lists the steps), `python -m aap.decide.evaluate` for the served adapter |
+| T7 | Real runs: B on the train split (learning curve), A only if the decision rule says so | 🟠 J-1 approved (confirmed 2026-12-01); HPO stage 1 ran 2026-11-30 (7 of 9 trials). Ready: B's dataset from the 11-09 keyed records (`aap.finetune.chat decide`: 490 / 66 / 97, max 3,513 tokens, `--dry-run` passes), `python -m aap.decide.curve` (25 / 50 / 100 %, `--dry-run` lists the steps), `python -m aap.decide.evaluate` for the served adapter |
 
 Order: T0 → T1 → T2 → T3 → T4 → T5 → T6. If T0 shows that 4-bit loading does not work on this GPU,
 `lora` on the 3B base becomes the default and §2 is updated before T2.

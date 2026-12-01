@@ -1,0 +1,15 @@
+# Stage 3: the 2 best distinct settings of stages 1-2 on the full set (2,000 examples, 2 epochs). The best
+# learning rate for 75 steps need not be the best for 500, so the winner of the small runs is not taken on
+# trust. Settings come from the finished sweeps (pick); nothing to copy. About 3 h per trial, about 6 h in
+# all; a trial interrupted by a power cut goes on from its last checkpoint (resume-sweep).
+#   train.bat sweep configs/sweeps/b-promote.yaml --dry-run
+name: b-promote
+base: ../b-qlora.yaml
+strategy: grid
+pick: {from: [b-screen, b-bayes], top: 2, distinct: {train.learning_rate: 1.5, method.rank: 1.5}}
+fixed:
+  data.dataset: ../test-data-kk/decide-b-2026-11-23
+  data.limit_train: null
+  train.epochs: 2
+  train.save_steps: 50
+  train.seed: 7

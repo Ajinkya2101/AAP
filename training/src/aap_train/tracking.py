@@ -5,6 +5,7 @@
         run.json           dataset fingerprint and counts, git commit, environment, trainable parameters
         metrics.jsonl      one line per log step and per dev evaluation (loss, lr, peak GPU memory, scores)
         checkpoints/       trainer checkpoints
+        dev_scores.jsonl   per dev evaluation the loss and exactness of each example (dev order, no ids)
         best.json          the checkpoint with the best dev score
         adapter/ | model/  the packaged result (aap_train.package)
 
@@ -74,6 +75,10 @@ class RunDir:
         values.setdefault("time", datetime.now(UTC).isoformat(timespec="seconds"))
         with (self.path / "metrics.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps(values, default=str) + "\n")
+
+    def log_dev(self, *, step: int | None, checkpoint: str, nll: list[float], exact: list[int]) -> None:
+        with (self.path / "dev_scores.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"step": step, "checkpoint": checkpoint, "nll": nll, "exact": exact}) + "\n")
 
     def describe(self, **extra: Any) -> None:
         self.write_json("run.json", {"git_commit": _git_commit(), "git_dirty": _git_dirty(), **extra})

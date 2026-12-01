@@ -4,6 +4,21 @@ Versions follow [semantic versioning](https://semver.org). The version is in `py
 `src/aap/__init__.py` (shown by the API health check); each release is a git tag `v<version>`.
 The training project (`training/`) has its own version (0.1.0).
 
+## Unreleased
+
+### Added
+- HPO: Bayesian search (Gaussian process) started from the trials of earlier sweeps, settings picked from
+  finished sweeps, paired differences and exact-match rate in the leaderboard, `train.bat rescore`.
+- A sweep continues an interrupted trial from its last complete checkpoint.
+
+### Changed
+- `b-refine.yaml` (4 random trials) is replaced by `b-bayes.yaml` and `b-promote.yaml`; `b-data.yaml` takes its
+  settings from `b-promote`. The training image needs a rebuild (optuna, scipy).
+
+### Fixed
+- A NaN dev score at the first checkpoint no longer keeps every later checkpoint from being the best one.
+- `best/` and the sweep log can no longer be left half-written by a power cut.
+
 ## 0.2.0 - 2026-11-30
 
 ### Added
