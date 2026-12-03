@@ -203,6 +203,23 @@ alpha = 2 × rank), then dropout and warmup. Batch size stays 1 (batch 2 needs 3
 spills into system memory at half the speed), grad_accum 8, max_seq_len 5120 (the longest example is 4,240
 tokens).
 
+**Result (2026-12-03).** Chosen: stage 3 trial t01 (learning rate 1e-4, rank 32, alpha 64, full set, 2 epochs,
+best checkpoint at step 200). Scored by the application (`aap.decide.evaluate`, vLLM, real invoices only):
+
+| Adapter | Dev invoices exact | Dev lines | Test invoices exact | Test lines |
+|---|---|---|---|---|
+| Floor | 59.6 % | 66.7 % | 62.4 % | 74.7 % |
+| Base model, no adapter (S1) | 21.2 % | 27.1 % | | |
+| **Rank 32, full set (chosen)** | **86.5 %** | **87.5 %** | **81.7 %** | **82.4 %** |
+| Rank 32, real only | 80.8 % | 83.3 % | | |
+| Rank 8, full set | 78.8 % | 77.1 % | | |
+
+The real-only control with two seeds gave dev losses of 0.0049 and 0.0073 at the same exact-match rate: the
+seed alone moves the loss more than any difference between the good settings of stages 1-2, which is why the
+application's evaluation decides. The full set with seed 11 ran out of GPU memory at step 4 three times (22.6
+GB free in the container, about 20.4 GB peak in the other runs; an allocator setting made it worse), so the
+full set has one seed only. Serve rank 32 with `VLLM_MAX_LORA_RANK=32`.
+
 **The leaderboard's columns.** *Dev loss*: per answer token, what ranks. *Exact*: the share of dev invoices
 whose whole answer would come out right with greedy decoding; closer to the number that counts. *Nats per
 example vs rank 1*: the paired difference on the same 52 invoices ± its standard error; below about twice the
