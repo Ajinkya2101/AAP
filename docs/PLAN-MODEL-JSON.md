@@ -131,7 +131,8 @@ production code, so what is measured is what ships.
 
 **Learning curve.** S2 trained on 25 %, 50 % and 100 % of the train split. If accuracy is still rising at
 100 %, more data will help, and the 12 months of history asked of Dhivya is worth waiting for. This is
-the evidence for the "too few examples" discussion, instead of an opinion.
+the evidence for the "too few examples" discussion, instead of an opinion. Result 2026-12-07: 78.8 / 80.8 /
+86.5 % of dev invoices exact at 25 / 50 / 100 %, still rising (training/README.md).
 
 **Rules:** prompt and context changes on the dev split only; the test split is scored once per system;
 the split is fixed before the first run and never changed.
@@ -167,7 +168,7 @@ the split is fixed before the first run and never changed.
 | T3 | vLLM serving two adapters on one base; switch and rollback tested; confirm text-only requests to the VL base work with B | No | ✅ PLAN-TRAINING-PIPELINE T5 (2026-11-09); `DECIDE_MODEL` / `DECIDE_ADAPTER_MODEL` (2026-11-12) |
 | T2b | B's December dataset: 10 suppliers × 200 train examples (real + synthetic copies), a held-out supplier, the sample-file invoices in test, the real-only control (see below) | No | ✅ 2026-11-23: `--suppliers`, `--file-invoices`, `--per-supplier`, `--synthetic`; `aap.decide.synth`; the 11-17 chart of accounts read from the account segment view (`aap.clientdata.views`) |
 | T2c | An invoice file for every real and synthetic example of T2b (not the 17 with a real file), in the supplier's own layout modelled on its sample (`tools.invoicegen.keyed`; layouts and profiles in the git-ignored `client-data/kk/invoice-templates/`) | No | ✅ 2026-11-23 (see below) |
-| T4 | Train B on the train split (with and without synthetic copies); learning curve | No | 🟢 B chosen 2026-12-03: test 81.7 % invoices exact, 82.4 % lines (floor 62.4 / 74.7 %), with and without synthetic copies compared on dev; learning curve not run; the training venv's torch is blocked by Windows Application Control on this machine (2026-11-23), so train in the `train` container |
+| T4 | Train B on the train split (with and without synthetic copies); learning curve | No | 🟢 B chosen 2026-12-03: test 81.7 % invoices exact, 82.4 % lines (floor 62.4 / 74.7 %), with and without synthetic copies compared on dev; learning curve (2026-12-07) 78.8 / 80.8 / 86.5 % dev at 25 / 50 / 100 %, still rising; the training venv's torch is blocked by Windows Application Control on this machine (2026-11-23), so train in the `train` container |
 | T5 | Train A, only if the reading errors miss the gate after prompt work (CLIENT-DATA P7 rule) | Yes + P6 labels | ❌ dropped for December (2026-11-23, see below) |
 
 **Floor without training (2026-11-12).** `aap.decide.evaluate` with the stub (site defaults and the

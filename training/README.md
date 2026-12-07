@@ -218,7 +218,21 @@ The real-only control with two seeds gave dev losses of 0.0049 and 0.0073 at the
 seed alone moves the loss more than any difference between the good settings of stages 1-2, which is why the
 application's evaluation decides. The full set with seed 11 ran out of GPU memory at step 4 three times (22.6
 GB free in the container, about 20.4 GB peak in the other runs; an allocator setting made it worse), so the
-full set has one seed only. Serve rank 32 with `VLLM_MAX_LORA_RANK=32`.
+full set has seed 11 missing; seed 13 ran (below). Serve rank 32 with `VLLM_MAX_LORA_RANK=32`.
+
+**Learning curve and second seed (2026-12-07).** The chosen settings on the first 500 and 1,000 examples of
+the full set (nested subsets), and on the full set with seed 13; dev, scored by the application:
+
+| Train examples | Seed | Dev invoices exact | Dev lines |
+|---|---|---|---|
+| 500 | 7 | 78.8 % | 81.3 % |
+| 1,000 | 7 | 80.8 % | 85.4 % |
+| 2,000 | 7 (chosen) | 86.5 % | 87.5 % |
+| 2,000 | 13 | 84.6 % | 83.3 % |
+
+Still rising at 2,000: more examples should help (PLAN-MODEL-JSON, "Learning curve"). The two seeds on the
+full set differ by one invoice; the chosen adapter stays. Each step is 1-3 invoices of 52, so the curve shows
+the direction, not the size of the gain.
 
 **The leaderboard's columns.** *Dev loss*: per answer token, what ranks. *Exact*: the share of dev invoices
 whose whole answer would come out right with greedy decoding; closer to the number that counts. *Nats per

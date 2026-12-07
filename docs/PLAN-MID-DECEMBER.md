@@ -236,7 +236,7 @@ S2 adapter B.
 | F5 | B's dataset from the keyed records, offline score, learning-curve runner, run log (T2, E5) | ✅ built; stub floor measured |
 | F6 | S0 / S1 on dev, then test (E6) | ⏸ D-1 (gold set) |
 | F6b | B's December dataset: 10 suppliers × 200 train examples (real + synthetic copies), held-out supplier, sample-file invoices in test, real-only control (PLAN-MODEL-JSON T2b) | ✅ 2026-11-23: train 2,000 / control 382, dev 52, test 109 (17 with a file) |
-| F7 | Train B, learning curve (T4), with and without the synthetic copies | 🟢 B trained and chosen 2026-12-03 (rank 32, full set): test 81.7 % invoices exact, 82.4 % lines (floor 62.4 / 74.7 %); real-only control 80.8 % on dev vs 86.5 %; learning curve not run (training/README.md, "Result") |
+| F7 | Train B, learning curve (T4), with and without the synthetic copies | 🟢 B trained and chosen 2026-12-03 (rank 32, full set): test 81.7 % invoices exact, 82.4 % lines (floor 62.4 / 74.7 %); real-only control 80.8 % on dev vs 86.5 %; learning curve 2026-12-07: 78.8 / 80.8 / 86.5 % dev at 500 / 1,000 / 2,000 examples, still rising (training/README.md, "Result") |
 | F8 | Train A, if the decision rule says so (T5) | ❌ dropped for December (2026-11-23): no real pages to train on that are not also the only test |
 
 ## 6. Inputs awaited
