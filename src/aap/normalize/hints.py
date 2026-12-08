@@ -31,6 +31,8 @@ def country_hint(*, vendor_address: str | None = None, vendor_tax_id: str | None
         return "US"
     if kind == "GSTIN":
         return "IN"
+    if kind == "BN":
+        return "CA"
     if kind == "VAT" and vendor_tax_id:
         cc = vendor_tax_id.strip().upper()[:2]
         return "GR" if cc == "EL" else cc

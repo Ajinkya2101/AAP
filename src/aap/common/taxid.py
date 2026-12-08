@@ -28,6 +28,14 @@ GST_STATE_CODES = {
 }
 
 EIN_RE = re.compile(r"^\d{2}-\d{7}$")
+# Canadian business number: 9 digits, printed with a program account for GST/HST (RT0001), payroll (RP),
+# corporate tax (RC), import/export (RM) or Quebec (RZ). The supplier master usually keeps the 9 digits.
+CA_BN_RE = re.compile(r"^\d{9}R[TCPMZ]\d{4}$")
+# Labels printed in front of the number: "HST/GST#", "GST/HST No.:", "Tax ID:", "EIN", "FEIN"
+TAX_LABEL_RE = re.compile(
+    r"^(?:(?:(?:HST|GST|QST|PST|TVH|TPS|TVQ|FEIN|EIN|TIN|BN|TAX\s*ID|TAX\s*NO|REG(?:ISTRATION)?\s*NO|NUMBER)\b"
+    r"|NO(?=[.:]))\.?[\s/#:.-]*)+",
+    re.IGNORECASE)
 GSTIN_RE = re.compile(r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 PAN_RE = re.compile(r"^[A-Z]{5}\d{4}[A-Z]$")
 EU_VAT_RE = re.compile(r"^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)[0-9A-Z]{8,12}$")
@@ -116,31 +124,46 @@ def is_valid_iban(value: str) -> bool:
 
 
 # ------------------------------------------------------------- classifier
+def strip_tax_label(value: str | None) -> str:
+    """The number without a printed label in front ("HST/GST#891692394RT0001" -> "891692394RT0001")."""
+    return TAX_LABEL_RE.sub("", (value or "").strip()).strip()
+
+
 def classify_tax_id(value: str | None) -> str | None:
-    """Return 'EIN', 'GSTIN', 'VAT' or None for an unknown format."""
+    """Return 'EIN', 'GSTIN', 'VAT', 'BN' (Canada) or None for an unknown format."""
     if not value:
         return None
-    v = value.strip().upper().replace(" ", "")
+    v = strip_tax_label(value).upper().replace(" ", "")
     if EIN_RE.match(v):
         return "EIN"
     if GSTIN_RE.match(v):
         return "GSTIN"
     if EU_VAT_RE.match(v) or GB_VAT_RE.match(v):
         return "VAT"
+    if CA_BN_RE.match(v):
+        return "BN"
     return None
 
 
 def is_valid_tax_id(value: str) -> bool:
     kind = classify_tax_id(value)
-    v = value.strip().upper().replace(" ", "")
+    v = strip_tax_label(value).upper().replace(" ", "")
     if kind == "EIN":
         return is_valid_ein(v)
     if kind == "GSTIN":
         return is_valid_gstin(v)
     if kind == "VAT":
         return is_valid_vat(v)
-    return False
+    return kind == "BN"                   # a business number: format only (the regex checks the program account)
 
 
 def normalize_tax_id(value: str | None) -> str:
     return (value or "").strip().upper().replace(" ", "")
+
+
+def tax_id_key(value: str | None) -> str:
+    """What two tax IDs are compared on (rule C7): no label, no punctuation or spaces, and a Canadian
+    business number without its program account, as supplier masters keep it. "36-3033973" and
+    "363033973" are the same EIN; "HST/GST#891692394RT0001" and "891692394" the same business."""
+    v = "".join(ch for ch in strip_tax_label(value).upper() if ch.isalnum())
+    return v[:9] if CA_BN_RE.match(v) else v

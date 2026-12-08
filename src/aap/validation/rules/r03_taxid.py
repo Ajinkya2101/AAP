@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from aap.common.taxid import classify_tax_id, is_valid_tax_id, normalize_tax_id
+from aap.common.taxid import classify_tax_id, is_valid_tax_id, normalize_tax_id, tax_id_key
 
 from ..engine import FAIL, PASS, SKIP, WARN, RuleContext, RuleResult, result, rule
 
@@ -34,7 +34,7 @@ def tax_id_master(ctx: RuleContext) -> list[RuleResult]:
                        "vendor_tax_id")]
     if not master:
         return [result("C7", "Tax ID matches supplier master", WARN, "supplier master has no tax ID")]
-    if printed != master:
+    if tax_id_key(printed) != tax_id_key(master):     # labels, dashes and a Canadian program account differ only in print
         return [result("C7", "Tax ID matches supplier master", FAIL,
                        f"invoice shows {printed}, supplier master has {master}", "vendor_tax_id")]
     return [result("C7", "Tax ID matches supplier master", PASS)]
