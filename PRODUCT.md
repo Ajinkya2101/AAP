@@ -43,7 +43,7 @@ The whole thing runs locally and keeps data private: models and database stay on
 
 ## Evidence on Hand
 
-- Synthetic invoices and truth sidecars: `test-data/invoices-dev-55`, `test-data/invoices-batch-500`. The generator is `tools/invoicegen`, with 11 layouts.
+- Client gold sets (git-ignored, `test-data-kk/`): adapter B's keyed records and the client's invoices in their suppliers' layouts. The first synthetic sets (`test-data/invoices-dev-55`, `invoices-batch-500`, made-up suppliers) were archived on 2026-12-08; they remain in git history, and the generator `tools/invoicegen` (11 layouts) can rebuild them.
 - Golden scenarios S1–S15, with results in `docs/IMPLEMENTATION-PLAN-STATUS.md`.
 - Eval results are stored in `eval_run` / `eval_result`.
 - There are no real client invoices, customers, testimonials or client deployments yet. The product is an internal MVP and hasn't been shown to a client. Don't fabricate any of these.

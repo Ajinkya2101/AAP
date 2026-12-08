@@ -113,19 +113,19 @@ The adapter must beat S1 (step 2) and the floor. Dev has 52 invoices: small diff
 | dev | 59.6 % | 66.7 % |
 | test | 62.4 % | 74.7 % |
 
-## 7. Full-pipeline regression (synthetic invoices)
+## 7. Full-pipeline regression (client test split)
 
-Rebuilds the app image and restores the default vLLM. Checks for regressions only; the scores say nothing
-about client invoices.
+The synthetic invoices (made-up suppliers) were archived on 2026-12-08; the regression runs on the client
+replica with the test split of the client gold set (never trained on). `demo.bat start` serves the adapters.
 
 ```powershell
-Remove-Item Env:LLM_BACKEND, Env:VLLM_BASE_URL -ErrorAction SilentlyContinue
-.\start_container.bat
-docker compose cp test-data worker:/app/test-data
-docker compose exec worker python -m aap.eval --dir test-data/invoices-dev-55 --name regression-s0 --system s0
+.\demo.bat start
+docker compose cp test-data-kk/invoices-b-2026-11-23 worker:/app/test-data-kk/invoices-b-2026-11-23
+docker compose exec worker python -m aap.eval --dir test-data-kk/invoices-b-2026-11-23 --split test --name regression-s0 --system s0
+docker compose exec worker python -m aap.eval --dir test-data-kk/invoices-b-2026-11-23 --split test --name regression-s2 --system s2
 ```
 
-For `--system s2`, first run the `docker compose ... up` command from step 6.
+Report the 17 real files apart from the rendered ones.
 
 **Rollback to the default vLLM:** `docker compose --profile gpu up -d --no-deps vllm`
 

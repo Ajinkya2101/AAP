@@ -63,9 +63,9 @@ event, and an invoice already posted to Oracle stays in Oracle.
 ### Eval (Phase 6)
 
 ```bat
-:: stub (checks the harness) or real model: LLM_BACKEND=vllm, vLLM running
-docker compose run --rm -e LLM_BACKEND=vllm -v "%CD%	est-data:/app/test-data:ro" worker ^
-  python -m aap.eval --dir test-data/invoices-dev-55 --name my-run
+:: real model: LLM_BACKEND=vllm, vLLM running; client gold sets live in test-data-kk\ (git-ignored)
+docker compose run --rm -e LLM_BACKEND=vllm -v "%CD%\test-data-kk:/app/test-data-kk:ro" worker ^
+  python -m aap.eval --dir test-data-kk/invoices-b-2026-11-23 --split test --name my-run
 docker compose run --rm worker python -m aap.eval --rescore <run id>   :: new metrics, no model calls
 ```
 

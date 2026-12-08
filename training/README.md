@@ -54,6 +54,7 @@ training (`docker compose stop vllm`) and start it again afterwards.
 
 ```bat
 :: 1. a dataset (from the repository root, with the application's environment)
+:: smoke-a / smoke-b came from the synthetic test-data/ set, archived 2026-12-08 (git history; tools/invoicegen)
 uv run python -m aap.finetune.chat extract --eval-set test-data/invoices-dev-55 --out training/chat-data/smoke-a
 uv run python -m aap.finetune.chat decide-smoke --eval-set test-data/invoices-dev-55 --out training/chat-data/smoke-b
 :: adapter B from a delivery's keyed records (client data: under test-data-kk/, never training/)

@@ -76,13 +76,20 @@ def is_seeded(conn: psycopg.Connection) -> bool:
 
 def seed_database(dsn: str, *, seed: int = 42, scale: str = "default", force: bool = False,
                   anchor: date = DEFAULT_ANCHOR, log=print) -> dict[str, int]:
-    """Create the mock EBS schema (if needed) and load seed data. Idempotent unless force."""
+    """Create the mock EBS schema (if needed) and load seed data. Idempotent unless force.
+    Never into a client replica (a database named *_kk): its data comes from the deliveries
+    (aap.clientdata.replica), and made-up suppliers would mix with the client's."""
     with psycopg.connect(dsn) as conn:
-        if is_seeded(conn) and not force:
+        seeded = is_seeded(conn)
+        if seeded and not force:
             refresh_apis(conn)
             conn.commit()
             log("[seed] mock EBS already seeded (APIs refreshed); use --force to rebuild")
             return {}
+        dbname = psycopg.conninfo.conninfo_to_dict(dsn).get("dbname") or ""
+        if str(dbname).endswith("_kk"):
+            raise SeedError(f"{dbname} is a client replica: load it with python -m aap.clientdata.replica, "
+                            "not with synthetic seed data")
         t0 = time.monotonic()
         log(f"[seed] applying DDL (drop existing: {force or ddl_applied(conn)})")
         apply_ddl(conn, drop_existing=True)

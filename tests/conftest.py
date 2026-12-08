@@ -18,6 +18,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# The tests are written against the mock's account layout and rules. A developer's .env may point the
+# stack at the client replica (8 segments, site terms, adapter B): environment variables win over
+# .env, so pin the mock's values here; a test that needs the client layout sets its own (kk_layout).
+MOCK_SETTINGS = {"GL_SEGMENT_COUNT": "4", "GL_SEGMENT_SEPARATOR": "-", "GL_COMPANY_SEGMENT": "1",
+                 "GL_COST_CENTER_SEGMENT": "2", "GL_NATURAL_ACCOUNT_SEGMENT": "3", "TERMS_DATE_BASIS": "Invoice",
+                 "TERMS_SOURCE": "printed", "DECIDE_MODE": "off"}
+for _key, _value in MOCK_SETTINGS.items():
+    os.environ.setdefault(_key, _value)
+
 
 @dataclass
 class Cluster:
