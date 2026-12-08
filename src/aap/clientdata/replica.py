@@ -13,8 +13,8 @@
    delivered) as `location` value maps, then the reference sync from `ebs_kk`.
 
 Settings come from .env.kk (the DSNs of the two databases and the 8-segment account layout); --local
-rewrites the container host `postgres:5432` to `localhost:5432` for a run from the host. To run the
-application on the replica, start the stack with .env.kk's values instead of .env's.
+rewrites the container host `postgres:5432` to `localhost:5432` for a run from the host. The application
+runs on the replica when .env carries the same DSNs (start_container.bat).
 """
 
 from __future__ import annotations

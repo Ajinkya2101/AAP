@@ -1,7 +1,12 @@
 @echo off
 REM ==========================================================================
-REM  AAP Module - start the Docker Compose stack on Windows (Docker Desktop,
-REM  WSL2 back end). See docs\IMPLEMENTATION-PLAN.md section 10.
+REM  AAP Module - the one script that starts the application: the Docker
+REM  Compose stack on Windows (Docker Desktop, WSL2 back end).
+REM
+REM  Data and settings come from .env (since 2026-12-08: the client replica
+REM  aap_kk / ebs_kk, DECIDE_MODE for adapter B). When training\adapters\read
+REM  and training\adapters\decide both hold an adapter, vLLM serves them next
+REM  to the base model (docker-compose.lora.yml); otherwise the base model only.
 REM
 REM  Usage:
 REM    start_container.bat              build + start (GPU mode; falls back to
@@ -73,17 +78,28 @@ if not exist "docker-compose.yml" (
 REM All profiles, so stop/status also cover the GPU services.
 set "ALL_PROFILES=--profile gpu --profile gpu2"
 
+REM Fine-tuned adapters: served when both slots hold one (aap_train.package --slot read^|decide).
+set "FILES=-f docker-compose.yml"
+set "ADAPTERS=0"
+if exist "docker-compose.lora.yml" if exist "training\adapters\read\adapter_model.safetensors" if exist "training\adapters\decide\adapter_model.safetensors" (
+    set "FILES=-f docker-compose.yml -f docker-compose.lora.yml"
+    set "ADAPTERS=1"
+)
+if not defined VLLM_HOST_PORT set "VLLM_HOST_PORT=8100"
+set "DECIDE_NAME=qwen2.5-vl-7b-kk-decide"
+
 if /i "%ACTION%"=="stop" (
     echo [INFO] Stopping all services...
-    docker compose %ALL_PROFILES% down
+    docker compose %FILES% %ALL_PROFILES% down
     exit /b !errorlevel!
 )
 if /i "%ACTION%"=="status" (
-    docker compose %ALL_PROFILES% ps
-    exit /b !errorlevel!
+    docker compose %FILES% %ALL_PROFILES% ps
+    call :show_app
+    exit /b 0
 )
 if /i "%ACTION%"=="logs" (
-    docker compose %ALL_PROFILES% logs -f --tail 200 %LOG_SERVICE%
+    docker compose %FILES% %ALL_PROFILES% logs -f --tail 200 %LOG_SERVICE%
     exit /b !errorlevel!
 )
 
@@ -118,6 +134,14 @@ if /i "%MODE%"=="gpu" (
     set "LLM_BACKEND=stub"
 )
 echo [INFO] Mode: %MODE%  ^|  LLM_BACKEND=!LLM_BACKEND!
+if /i "%MODE%"=="gpu" (
+    if "%ADAPTERS%"=="1" (
+        echo [INFO] Adapters: training\adapters\read and \decide are served next to the base model
+    ) else (
+        echo [WARN] Adapters: training\adapters\read or \decide is empty, so vLLM serves the base model only.
+        echo        Set DECIDE_MODE=off in .env, or fill the slots: python -m aap_train.package --run ^<run^> --slot read^|decide
+    )
+)
 
 REM ------------------------------------------------- Docker VM memory check
 REM MemTotal is in bytes. Dropping the last 9 digits gives approximate GB
@@ -147,13 +171,32 @@ if "%RESET%"=="1" (
         )
     )
     echo [INFO] Removing containers and volumes...
-    docker compose %ALL_PROFILES% down -v --remove-orphans
+    docker compose %FILES% %ALL_PROFILES% down -v --remove-orphans
     if errorlevel 1 exit /b 1
 )
 
 REM --------------------------------------------------------------------- up
+REM Images are built one at a time: a parallel build of every service fetches the
+REM Debian packages at once and the mirror answers 501. api, migrate, ebs-cm and
+REM worker share one image (aap-app:dev).
+if defined BUILD (
+    echo [INFO] Building the application image...
+    docker compose %FILES% build api
+    if errorlevel 1 (
+        echo [ERROR] Build failed. Retry, or start the last image with: start_container.bat --no-build
+        exit /b 1
+    )
+    if /i "%MODE%"=="gpu" (
+        echo [INFO] Building the vLLM image...
+        docker compose %FILES% %PROFILES% build vllm
+        if errorlevel 1 (
+            echo [ERROR] vLLM build failed. Retry, or: start_container.bat --no-build
+            exit /b 1
+        )
+    )
+)
 echo [INFO] Starting services...
-docker compose %PROFILES% up -d %BUILD% --remove-orphans
+docker compose %FILES% %PROFILES% up -d --remove-orphans
 if errorlevel 1 (
     echo [ERROR] docker compose up failed. Run: start_container.bat logs
     exit /b 1
@@ -161,13 +204,13 @@ if errorlevel 1 (
 
 if "%SEED%"=="1" (
     echo [INFO] Re-seeding the mock EBS database...
-    docker compose run --rm migrate python -m aap.ebs_mock.seed --force
+    docker compose %FILES% run --rm migrate python -m aap.ebs_mock.seed --force
     if errorlevel 1 (
         echo [ERROR] Seeding failed.
         exit /b 1
     )
     echo [INFO] Refreshing the reference data copy...
-    docker compose run --rm migrate python -m aap.refsync --full
+    docker compose %FILES% run --rm migrate python -m aap.refsync --full
     if errorlevel 1 (
         echo [ERROR] Reference sync failed.
         exit /b 1
@@ -192,10 +235,13 @@ goto :wait_api
 echo [OK] API is healthy.
 
 if /i "%MODE%"=="gpu" (
-    docker compose exec -T vllm curl -fs "http://localhost:8000/health" >nul 2>&1
+    REM WANT: the adapter B model when the adapters are served, else any model
+    set "WANT="
+    if "%ADAPTERS%"=="1" set "WANT=%DECIDE_NAME%"
+    echo [INFO] Waiting for vLLM to load the model ^(2-5 minutes^)...
+    powershell -NoProfile -Command "$u='http://127.0.0.1:%VLLM_HOST_PORT%/v1/models'; $w='!WANT!'; for($i=0;$i -lt 72;$i++){ try { $ids=@((Invoke-RestMethod $u -TimeoutSec 5).data.id); if(($w -and $ids -contains $w) -or (-not $w -and $ids.Count -gt 0)){ exit 0 } } catch {}; Start-Sleep 5 }; exit 1"
     if errorlevel 1 (
-        echo [INFO] vLLM is still loading the model. The first start can take several minutes.
-        echo        Follow progress with: start_container.bat logs vllm
+        echo [WARN] vLLM is not ready yet. Follow it with: start_container.bat logs vllm
     ) else (
         echo [OK] vLLM is ready.
     )
@@ -207,8 +253,9 @@ echo  AAP stack is running  [mode: %MODE%]
 echo ----------------------------------------------------------------
 echo   Dashboard       %API_URL%/ui
 echo   API docs        %API_URL%/docs
-echo   PostgreSQL      localhost:5432   (databases: aap, ebs)
-if /i "%MODE%"=="gpu" echo   vLLM            http://localhost:8100/v1  (VLLM_HOST_PORT)
+echo   PostgreSQL      localhost:5432
+if /i "%MODE%"=="gpu" echo   vLLM            http://localhost:%VLLM_HOST_PORT%/v1  (VLLM_HOST_PORT)
+call :show_app
 echo ----------------------------------------------------------------
 echo   Stop:    start_container.bat stop
 echo   Status:  start_container.bat status
@@ -217,12 +264,27 @@ echo ================================================================
 exit /b 0
 
 REM ============================================================ subroutines
+REM What the running application uses: data, adapter mode, LLM, served models.
+:show_app
+set "DSN="
+for /f "tokens=*" %%v in ('docker compose exec -T api printenv AAP_DSN 2^>nul') do set "DSN=%%v"
+if not defined DSN (
+    echo   Application     the api container is not running
+    exit /b 0
+)
+if "!DSN:/aap_kk=!"=="!DSN!" (echo   Data            !DSN:*@=!) else (echo   Data            client replica ^(aap_kk / ebs_kk^))
+for /f "tokens=*" %%v in ('docker compose exec -T api printenv DECIDE_MODE 2^>nul') do echo   Adapter B       DECIDE_MODE=%%v
+for /f "tokens=*" %%v in ('docker compose exec -T api printenv LLM_BACKEND 2^>nul') do echo   LLM backend     %%v
+powershell -NoProfile -Command "try { '  Models          ' + ((Invoke-RestMethod 'http://127.0.0.1:%VLLM_HOST_PORT%/v1/models' -TimeoutSec 5).data.id -join ', ') } catch { '  Models          vLLM not answering' }"
+exit /b 0
+
 :ensure_docker_running
 docker info >nul 2>&1
 if not errorlevel 1 exit /b 0
 
 echo [INFO] Docker engine is not running. Starting Docker Desktop...
 set "DD_EXE=%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
+if not exist "%DD_EXE%" set "DD_EXE=%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe"
 if not exist "%DD_EXE%" (
     echo [ERROR] Docker Desktop not found at "%DD_EXE%". Start it manually and retry.
     exit /b 1

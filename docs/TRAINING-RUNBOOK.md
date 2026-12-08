@@ -116,10 +116,11 @@ The adapter must beat S1 (step 2) and the floor. Dev has 52 invoices: small diff
 ## 7. Full-pipeline regression (client test split)
 
 The synthetic invoices (made-up suppliers) were archived on 2026-12-08; the regression runs on the client
-replica with the test split of the client gold set (never trained on). `demo.bat start` serves the adapters.
+replica with the test split of the client gold set (never trained on). `start_container.bat` serves the
+adapters when both slots hold one.
 
 ```powershell
-.\demo.bat start
+.\start_container.bat --no-build
 docker compose cp test-data-kk/invoices-b-2026-11-23 worker:/app/test-data-kk/invoices-b-2026-11-23
 docker compose exec worker python -m aap.eval --dir test-data-kk/invoices-b-2026-11-23 --split test --name regression-s0 --system s0
 docker compose exec worker python -m aap.eval --dir test-data-kk/invoices-b-2026-11-23 --split test --name regression-s2 --system s2
@@ -127,7 +128,8 @@ docker compose exec worker python -m aap.eval --dir test-data-kk/invoices-b-2026
 
 Report the 17 real files apart from the rendered ones.
 
-**Rollback to the default vLLM:** `docker compose --profile gpu up -d --no-deps vllm`
+**Rollback to the base model:** `DECIDE_MODE=off` in .env, then `docker compose --profile gpu up -d --no-deps vllm`
+(the base file alone serves no adapters).
 
 ## Monitoring
 
