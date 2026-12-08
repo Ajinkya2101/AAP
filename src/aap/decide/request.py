@@ -47,9 +47,12 @@ def decide_lines(lines: list[dict[str, Any]]) -> list[int]:
 
 
 # ------------------------------------------------------------------- printed
-def printed_from_invoice(inv: Any) -> dict[str, Any]:
+def printed_from_invoice(inv: Any, keyed: dict[str, Any] | None = None) -> dict[str, Any]:
     """What adapter A read, from the reviewed canonical invoice (non-tax lines only: tax lines are made
-    by the tax setup, not chosen)."""
+    by the tax setup, not chosen).
+
+    With `keyed` (LINE_KEYING=summary, agents/tools/keying.py) the lines are the keyed ones and the tax
+    is the tax keyed on its own line: the form adapter B was trained on (`printed_from_keyed`)."""
     def v(f: Any) -> Any:
         return f.value
 
@@ -59,10 +62,15 @@ def printed_from_invoice(inv: Any) -> dict[str, Any]:
     lines = [{"line_number": ln.line_number, "description": v(ln.description), "quantity": _s(v(ln.quantity)),
               "unit_price": _s(v(ln.unit_price)), "amount": _s(v(ln.amount)), "printed_as": ln.line_type}
              for ln in inv.lines if ln.line_type.upper() not in TAX_TYPES]
+    tax = _s(v(inv.tax_amount))
+    if keyed is not None:
+        lines = [{"line_number": x["line_number"], "description": x["description"], "quantity": None,
+                  "unit_price": None, "amount": x["amount"], "printed_as": None} for x in keyed["lines"]]
+        tax = keyed["tax"]
     return {"printed_from": "page", "vendor_name": v(inv.vendor_name), "vendor_tax_id": v(inv.vendor_tax_id),
             "invoice_number": v(inv.invoice_num), "invoice_date": _s(v(inv.invoice_date)),
             "due_date": _s(v(inv.due_date)), "document_type": v(inv.invoice_type),
-            "currency": v(inv.currency_code), "total": _s(v(inv.invoice_amount)), "tax": _s(v(inv.tax_amount)),
+            "currency": v(inv.currency_code), "total": _s(v(inv.invoice_amount)), "tax": tax,
             "terms_printed": printed(inv.terms_name), "store": printed(inv.location_ref), "lines": lines}
 
 

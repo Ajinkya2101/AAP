@@ -21,6 +21,7 @@ class AgentState(TypedDict, total=False):
     unmatched: list[int]
     variances: list[dict[str, Any]]
     gl_lines: list[dict[str, Any]]
+    keyed: dict[str, Any] | None    # the lines as AP would key them (LINE_KEYING=summary, nodes/keying.py)
     decide: dict[str, Any] | None   # adapter B's answer and how it compares with the code (aap.decide.node)
     outcome: str | None
 

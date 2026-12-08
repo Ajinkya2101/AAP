@@ -213,6 +213,24 @@ class GlHistory(BaseModel):
     distribution_set_id: int | None = None
 
 
+class KeyedLine(BaseModel):
+    line_number: int | None
+    line_type: str                  # ITEM | MISCELLANEOUS | FREIGHT | TAX ...
+    amount: Decimal
+    description: str | None = None
+
+
+class KeyedInvoice(BaseModel):
+    """How AP keyed one past invoice: its lines as entered (agents/tools/keying.py learns the
+    supplier's keying pattern from these)."""
+    invoice_id: int
+    invoice_num: str | None
+    invoice_date: date | None
+    gl_date: date | None
+    invoice_amount: Decimal | None
+    lines: list[KeyedLine]
+
+
 class SupplierContacts(BaseModel):
     vendor_site_id: int
     vendor_id: int
@@ -232,6 +250,7 @@ class ErpReadPort(Protocol):
                        invoice_date: date | None = None) -> list[DuplicateHit]: ...
     def ccid_valid(self, segments: str | list[str] | int, on_date: date | None = None) -> CcidCheck: ...
     def get_gl_history(self, vendor_id: int | None = None, since: date | None = None) -> Iterator[GlHistory]: ...
+    def get_keyed_invoices(self, vendor_id: int, before: date, limit: int = 20) -> list[KeyedInvoice]: ...
     def get_supplier_contacts(self, vendor_site_id: int) -> SupplierContacts | None: ...
     def get_exchange_rate(self, from_currency: str, to_currency: str, on_date: date,
                           rate_type: str = "Corporate") -> Decimal | None: ...

@@ -13,6 +13,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aap.agents.tools.keying import OWN_ACCOUNT, apply_keyed
 from aap.audit import audit
 from aap.common.coa import layout_from_settings
 from aap.db.models import AgentRun, Document, GlHistoryLine, InvoiceVersion, RefCcid, ReviewTask
@@ -40,7 +41,8 @@ def _close_tasks(session: Session, doc: Document, by: str) -> None:
 
 
 def approved_invoice(session: Session, doc: Document) -> tuple[CanonicalInvoice, InvoiceVersion, dict[int, Any]]:
-    """The latest reviewed version plus the agents' pairing and GL decisions."""
+    """The latest reviewed version plus the agents' pairing and GL decisions; the keyed lines in place of
+    the printed ones when the agents keyed the invoice (LINE_KEYING=summary)."""
     base = latest_version(session, doc.id, ["mapped", "user", "vendor_reply"])
     if base is None:
         raise DecisionError("no invoice version to approve")
@@ -50,12 +52,14 @@ def approved_invoice(session: Session, doc: Document) -> tuple[CanonicalInvoice,
     outcome = (run.outcome if run else None) or {}
     pairs = {p["line"]: p for p in outcome.get("pairs") or []}
     gl = {g["line"]: g for g in outcome.get("gl_lines") or []}
+    if outcome.get("keyed"):
+        apply_keyed(inv, outcome["keyed"])
     po_number = outcome.get("po_number")
     if po_number and not inv.po_number.value and outcome.get("po_source") != "invoice" \
             and len(outcome.get("po_refs") or [None]) == 1:
         inv.po_number = Field(value=po_number, method=Method.derived, note="PO found by the agents")
-    for ln in inv.item_lines():
-        p = pairs.get(ln.line_number)
+    for ln in (ln for ln in inv.lines if ln.line_type in OWN_ACCOUNT):
+        p = pairs.get(ln.line_number) if ln.line_type == "ITEM" else None
         if p and (p.get("po") or po_number):
             ln.po_number = Field(value=p.get("po") or po_number, method=Method.derived)
             ln.po_release_num = Field(value=p.get("release"), method=Method.derived)

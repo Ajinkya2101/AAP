@@ -32,6 +32,7 @@ from aap.llm.client import LlmError
 
 from ..context import add, decide, work
 from ..state import AgentState, Reason
+from ..tools.keying import OWN_ACCOUNT
 
 
 def set_account(pack: dict[str, Any], name: str) -> tuple[str | None, bool]:
@@ -55,14 +56,16 @@ def _code_header(inv: Any, pack: dict[str, Any]) -> dict[str, Any]:
             "liability_account": (pack.get("site") or {}).get("liability_account")}
 
 
-def compare(answer: dict[str, Any], inv: Any, pack: dict[str, Any], gl_lines: list[dict[str, Any]]
-            ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """(header differences, line results) between the model's answer and the code's values."""
+def compare(answer: dict[str, Any], inv: Any, pack: dict[str, Any], gl_lines: list[dict[str, Any]],
+            keyed: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(header differences, line results) between the model's answer and the code's values. The lines
+    compared are the item lines, or the keyed lines with an account of their own (LINE_KEYING=summary)."""
     code = _code_header(inv, pack)
     header = [{"field": k, "model": answer.get(k), "code": code[k]} for k in HEADER_FIELDS
               if code[k] is not None and answer.get(k) != code[k]]
     gl = {g["line"]: g for g in gl_lines}
-    item_lines = {ln.line_number for ln in inv.item_lines()}
+    item_lines = ({x["line_number"] for x in keyed["lines"] if x["line_type"] in OWN_ACCOUNT} if keyed else
+                  {ln.line_number for ln in inv.item_lines()})
     lines = []
     for a in answer.get("lines") or []:
         n = a.get("line_number")
@@ -92,7 +95,8 @@ def decide_fields(state: AgentState) -> dict[str, Any]:
         store = from_db(w.session, inv.vendor_id.value, as_of=as_of)
         pack = build_context_pack(store, vendor_id=inv.vendor_id.value, vendor_site_id=inv.vendor_site_id.value,
                                   as_of=as_of, printed_store=inv.location_ref.source_value or inv.location_ref.value)
-        printed = printed_from_invoice(inv)
+        keyed = state.get("keyed")
+        printed = printed_from_invoice(inv, keyed)
         if not printed["lines"]:
             decide(w, state, "decide", reason="no lines: the model is not asked")
             return {}
@@ -104,7 +108,7 @@ def decide_fields(state: AgentState) -> dict[str, Any]:
             decide(w, state, "decide", reason=f"model failed: {exc}", raw=exc.raw, model=s.decide_model)
             return {"notes": add(state, "notes", f"Adapter B ({s.decide_model}) failed: {exc}; the code's values stand")}
         answer = resp.data
-        header, lines = compare(answer, inv, pack, state.get("gl_lines") or [])
+        header, lines = compare(answer, inv, pack, state.get("gl_lines") or [], keyed)
         summary = {"mode": s.decide_mode, "model": resp.model, "prompt_version": PROMPT_VERSION,
                    "context_pack_version": pack["context_pack_version"], "as_of": as_of.isoformat(),
                    "history_scope": pack["history_scope"], "fallback": pack["fallback"], "answer": answer,

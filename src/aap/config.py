@@ -103,6 +103,13 @@ class Settings(BaseSettings):
     # fail = review (BANK_CHANGE); warn = a warning, for a supplier master delivered without its bank
     # accounts (IBY_EXT_BANK_ACCOUNTS, B-6). A bank-change notice and a differing account still fail.
     bank_not_on_file: Literal["fail", "warn"] = "fail"
+    # LINE_KEYING: the lines of the Oracle invoice of a non-PO invoice. printed = one Oracle line per
+    # printed line; summary = the lines the supplier's AP clerk would key, learnt from its last keyed
+    # invoices (Krispy Kreme: one ITEM line for the whole amount; tax on its own line only for a supplier
+    # keyed that way). The printed lines stay on the document; GL coding, adapter B and the JSON use the
+    # keyed lines (agents/tools/keying.py).
+    line_keying: Literal["printed", "summary"] = "printed"
+    keying_history_invoices: int = 20
 
     # Adapter B (PLAN-MODEL-JSON, aap.decide): the model writes the Oracle fields of a non-PO invoice from
     # its printed values and a context pack. off = today's pipeline (system S0); shadow = ask the model

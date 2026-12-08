@@ -34,6 +34,11 @@ def exact_history(session: Session, vendor_id: int, description: str) -> list[Gl
         func.lower(GlHistoryLine.description) == description.lower())))
 
 
+def supplier_history(session: Session, vendor_id: int) -> list[GlHistoryLine]:
+    """Every past line of the supplier (keyed lines without a text of their own, nodes/gl.py)."""
+    return list(session.scalars(select(GlHistoryLine).where(GlHistoryLine.vendor_id == vendor_id)))
+
+
 def similar_history(session: Session, vendor_id: int, description: str, k: int = 5) -> list[HistoryHit]:
     hits = _similar_vector(session, vendor_id, description, k)
     return hits if hits is not None else _similar_fuzzy(session, vendor_id, description, k)

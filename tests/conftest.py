@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MOCK_SETTINGS = {"GL_SEGMENT_COUNT": "4", "GL_SEGMENT_SEPARATOR": "-", "GL_COMPANY_SEGMENT": "1",
                  "GL_COST_CENTER_SEGMENT": "2", "GL_NATURAL_ACCOUNT_SEGMENT": "3", "TERMS_DATE_BASIS": "Invoice",
                  "TERMS_SOURCE": "printed", "DECIDE_MODE": "off",
-                 "PO_NOT_FOUND": "fail", "BANK_NOT_ON_FILE": "fail"}
+                 "PO_NOT_FOUND": "fail", "BANK_NOT_ON_FILE": "fail",
+                 "LINE_KEYING": "printed"}
 for _key, _value in MOCK_SETTINGS.items():
     os.environ.setdefault(_key, _value)
 

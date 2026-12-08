@@ -7,6 +7,10 @@ GL_SIM_AUTO) -> LLM chooses among the accounts found, or "review". When the invo
 store / location maps to a cost center, that cost center replaces the cost-center segment
 (GL_COST_CENTER_SEGMENT) of the account: history gives the natural account, the location
 gives where the cost lands. Every proposed combination is checked live with ccid_valid.
+
+Keyed lines (LINE_KEYING=summary, nodes/keying.py) are coded instead of the printed ones. A keyed line
+has no text of its own, so its account is the one this supplier's invoices were keyed to (most of its
+past lines, the same thresholds as exact history), then the location's cost center as above.
 """
 
 from __future__ import annotations
@@ -21,7 +25,15 @@ from aap.mapping.choose import choose
 
 from ..context import add, decide, work
 from ..state import AgentState, Reason
-from ..tools.gl import account_description, exact_history, majority, similar_history, template_ccid
+from ..tools.gl import (
+    account_description,
+    exact_history,
+    majority,
+    similar_history,
+    supplier_history,
+    template_ccid,
+)
+from ..tools.keying import OWN_ACCOUNT
 from .matching import load_pos
 
 
@@ -43,10 +55,13 @@ def gl_code(state: AgentState) -> dict[str, Any]:
         pairs = {p["line"]: p for p in state.get("pairs") or []}
         pos = load_pos(state, inv.org_id.value) if pairs else {}
         cost_center = inv.cost_center.value
-        for ln in inv.item_lines():
-            desc = ln.description.value or ""
-            entry: dict[str, Any] = {"line": ln.line_number, "description": desc}
-            p = pairs.get(ln.line_number)
+        keyed = state.get("keyed")
+        targets = ([(x["line_number"], x["description"] or "", x["line_type"]) for x in keyed["lines"]
+                    if x["line_type"] in OWN_ACCOUNT] if keyed else
+                   [(ln.line_number, ln.description.value or "", None) for ln in inv.item_lines()])
+        for number, desc, keyed_type in targets:
+            entry: dict[str, Any] = {"line": number, "description": desc}
+            p = pairs.get(number)
             po = pos.get(p.get("ref") or state.get("po_number")) if p else None
             pl = next((x for x in po.lines if x.line_num == p["po_line"]), None) if po and p else None
             if pl is not None:
@@ -54,7 +69,10 @@ def gl_code(state: AgentState) -> dict[str, Any]:
                 entry.update(account=ship.ccid_concatenated, method="po_distribution", auto=True, confidence=1.0,
                              reason=f"from PO {po.reference} line {pl.line_num} distribution")
             else:
-                entry.update(_non_po(w, state, s.gl_sim_auto, inv.vendor_id.value, desc, ln.line_number))
+                if keyed_type is not None:
+                    entry.update(keyed=keyed_type, **_keyed(w, inv.vendor_id.value, keyed_type))
+                else:
+                    entry.update(_non_po(w, state, s.gl_sim_auto, inv.vendor_id.value, desc, number))
                 moved = with_cost_center(entry["account"], cost_center, s.gl_cost_center_segment,
                                          s.gl_segment_separator) if cost_center and entry.get("account") else None
                 if moved and moved != entry["account"]:
@@ -77,6 +95,23 @@ def gl_code(state: AgentState) -> dict[str, Any]:
         out["notes"] = add(state, "notes", *[f"GL line {g['line']} ({g['description']}): {g.get('account') or 'no account'}"
                                              f" - {g.get('reason')}" for g in review])
     return out
+
+
+def _keyed(w, vendor_id: int | None, line_type: str) -> dict[str, Any]:  # noqa: ANN001
+    """The account of a keyed line: the one this supplier's past lines were keyed to."""
+    hist = supplier_history(w.session, vendor_id) if vendor_id else []
+    if not hist:
+        return dict(account=None, method="none", auto=False, confidence=0.0, reason="no history for this supplier")
+    acct, n, total = majority([h.natural_account for h in hist])
+    concat = majority([h.concatenated for h in hist if h.natural_account == acct])[0]
+    others = sorted({h.natural_account for h in hist if h.natural_account != acct})
+    s = get_settings()
+    auto = total >= s.gl_exact_min and n / total >= s.gl_exact_auto and line_type == "ITEM"
+    reason = f"{n} of {total} past lines of this supplier keyed to {acct}" + (
+        f" (also {', '.join(others)})" if others else "")
+    if line_type != "ITEM":
+        reason += f"; a {line_type} line: its own account is not in the item history"
+    return dict(account=concat, method="supplier_history", auto=auto, confidence=round(n / total, 3), reason=reason)
 
 
 def _non_po(w, state: AgentState, sim_auto: float, vendor_id: int, desc: str,  # noqa: ANN001

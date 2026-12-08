@@ -24,6 +24,8 @@ from .base import (
     DuplicateHit,
     GlHistory,
     InterfacePayload,
+    KeyedInvoice,
+    KeyedLine,
     PoDetail,
     PoLine,
     PoRelease,
@@ -259,6 +261,24 @@ WHERE  d.line_type_lookup_code = 'ITEM'
   AND  (%(since)s::date IS NULL OR i.invoice_date >= %(since)s)
 ORDER BY d.invoice_distribution_id"""
 
+# The supplier's last keyed invoices dated strictly before a date (GL date, else invoice date), with
+# their lines as AP entered them (any line type, tax included).
+SQL_KEYED_INVOICES = """
+WITH last AS (
+    SELECT invoice_id, invoice_num, invoice_date, gl_date, invoice_amount
+    FROM   ap_invoices_all
+    WHERE  vendor_id = %(vendor_id)s
+      AND  cancelled_date IS NULL
+      AND  coalesce(gl_date, invoice_date)::date < %(before)s
+    ORDER BY coalesce(gl_date, invoice_date) DESC, invoice_id DESC
+    LIMIT  %(limit)s)
+SELECT i.invoice_id, i.invoice_num, i.invoice_date, i.gl_date, i.invoice_amount,
+       l.line_number, upper(coalesce(l.line_type_lookup_code, 'ITEM')) AS line_type, l.amount, l.description
+FROM   last i
+JOIN   ap_invoice_lines_all l ON l.invoice_id = i.invoice_id
+WHERE  coalesce(l.discarded_flag, 'N') <> 'Y'
+ORDER BY coalesce(i.gl_date, i.invoice_date) DESC, i.invoice_id DESC, l.line_number"""
+
 SQL_CONTACTS = """
 SELECT s.vendor_site_id, s.vendor_id, s.email_address, s.remittance_email
 FROM   ap_supplier_sites_all s
@@ -480,6 +500,19 @@ class MockEbsAdapter:
                                 invoice_type=r["invoice_type"], gl_date=_d(r["gl_date"]),
                                 line_number=r["line_number"], line_type=r["line_type"],
                                 distribution_set_id=r["distribution_set_id"])
+
+    def get_keyed_invoices(self, vendor_id: int, before: date, limit: int = 20) -> list[KeyedInvoice]:
+        rows = self._all(SQL_KEYED_INVOICES, {"vendor_id": vendor_id, "before": before, "limit": limit})
+        out: dict[int, KeyedInvoice] = {}
+        for r in rows:
+            inv = out.get(r["invoice_id"])
+            if inv is None:
+                inv = out[r["invoice_id"]] = KeyedInvoice(
+                    invoice_id=r["invoice_id"], invoice_num=r["invoice_num"], invoice_date=_d(r["invoice_date"]),
+                    gl_date=_d(r["gl_date"]), invoice_amount=_dec(r["invoice_amount"]), lines=[])
+            inv.lines.append(KeyedLine(line_number=r["line_number"], line_type=r["line_type"],
+                                       amount=_dec(r["amount"]) or Decimal(0), description=r["description"] or None))
+        return list(out.values())
 
     def get_exchange_rate(self, from_currency: str, to_currency: str, on_date: date,
                           rate_type: str = "Corporate") -> Decimal | None:

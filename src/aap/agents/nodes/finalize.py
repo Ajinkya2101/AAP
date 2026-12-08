@@ -64,6 +64,7 @@ def finalize(state: AgentState) -> dict[str, Any]:
                            "po_refs": state.get("po_refs"),
                            "pairs": state.get("pairs"),
                            "gl_lines": state.get("gl_lines"), "variances": state.get("variances"),
+                           "keyed": state.get("keyed"),
                            "decide": state.get("decide")}
         decide(w, state, "finalize", chosen=outcome.value, reason=", ".join(reasons) or "clean")
     return {"outcome": outcome.value, "reasons": reasons, "suggested_action": action}
