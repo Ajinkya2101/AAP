@@ -94,6 +94,16 @@ class Settings(BaseSettings):
     # = the target instance uses the same values (supplier numbers, site codes, terms, accounts).
     instance_map_file: Path | None = None
 
+    # Two controls for a client whose data lacks what they compare against (both: fail = the default).
+    # PO_NOT_FOUND: a printed PO number that is not a PO in Oracle, from a supplier that does not require
+    # POs. fail = review (PO_NOT_OPEN); reference = a warning, the number is the buyer's reference and the
+    # invoice goes the non-PO way. For a non-PO scope (Krispy Kreme: non-PO invoices, open with Vikram B-9).
+    po_not_found: Literal["fail", "reference"] = "fail"
+    # BANK_NOT_ON_FILE: printed bank details while the supplier has no bank account on file at all.
+    # fail = review (BANK_CHANGE); warn = a warning, for a supplier master delivered without its bank
+    # accounts (IBY_EXT_BANK_ACCOUNTS, B-6). A bank-change notice and a differing account still fail.
+    bank_not_on_file: Literal["fail", "warn"] = "fail"
+
     # Adapter B (PLAN-MODEL-JSON, aap.decide): the model writes the Oracle fields of a non-PO invoice from
     # its printed values and a context pack. off = today's pipeline (system S0); shadow = ask the model
     # and record where it differs from the code, change nothing; apply = its line accounts are used,

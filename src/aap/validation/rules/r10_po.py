@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+from aap.config import get_settings
+
 from ..engine import FAIL, PASS, SKIP, WARN, RuleContext, RuleResult, result, rule
 
 NAME = "Purchase order"
@@ -31,6 +33,11 @@ def purchase_order(ctx: RuleContext) -> list[RuleResult]:
         label = f"{po_number}-{release}" if release is not None else po_number
         po = ctx.adapter.get_po(po_number, inv.org_id.value)
         if po is None:
+            if supplier is not None and not supplier.po_required and get_settings().po_not_found == "reference":
+                out.append(result("V-PO", NAME, WARN, f"PO {po_number} not found in the operating unit; the supplier "
+                                  "does not require a PO: treated as the buyer's reference", "po_number",
+                                  po_reference=True))
+                continue
             out.append(result("V-PO", NAME, FAIL, f"PO {po_number} not found in the operating unit", "po_number"))
             continue
         problems = []

@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # .env, so pin the mock's values here; a test that needs the client layout sets its own (kk_layout).
 MOCK_SETTINGS = {"GL_SEGMENT_COUNT": "4", "GL_SEGMENT_SEPARATOR": "-", "GL_COMPANY_SEGMENT": "1",
                  "GL_COST_CENTER_SEGMENT": "2", "GL_NATURAL_ACCOUNT_SEGMENT": "3", "TERMS_DATE_BASIS": "Invoice",
-                 "TERMS_SOURCE": "printed", "DECIDE_MODE": "off"}
+                 "TERMS_SOURCE": "printed", "DECIDE_MODE": "off",
+                 "PO_NOT_FOUND": "fail", "BANK_NOT_ON_FILE": "fail"}
 for _key, _value in MOCK_SETTINGS.items():
     os.environ.setdefault(_key, _value)
 

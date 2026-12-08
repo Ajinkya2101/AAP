@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
-from ..engine import FAIL, PASS, SKIP, RuleContext, RuleResult, result, rule
+from aap.config import get_settings
+
+from ..engine import FAIL, PASS, SKIP, WARN, RuleContext, RuleResult, result, rule
 
 
 @rule("C11", "Bank details unchanged")
@@ -24,7 +26,12 @@ def bank_details(ctx: RuleContext) -> list[RuleResult]:
     if not vendor_id:
         return [result("C11", "Bank details unchanged", FAIL, "bank details printed but supplier unknown",
                        "bank_account", fraud=True)]
-    banks = [b for b in ctx.ref.banks_by_vendor.get(vendor_id, []) if b.end_date is None or b.end_date > ctx.today]
+    on_file = ctx.ref.banks_by_vendor.get(vendor_id, [])
+    if not on_file and get_settings().bank_not_on_file == "warn":
+        return [result("C11", "Bank details unchanged", WARN,
+                       f"bank account {iban or acct} printed; the supplier has no bank account on file to compare "
+                       "with (bank accounts not delivered): confirm before the first payment", "bank_account", "iban")]
+    banks = [b for b in on_file if b.end_date is None or b.end_date > ctx.today]
     for b in banks:
         master_acct = "".join(ch for ch in (b.bank_account_num or "") if ch.isdigit())
         if iban and b.iban and iban.replace(" ", "").upper() == b.iban.replace(" ", "").upper():

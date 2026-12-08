@@ -72,7 +72,9 @@ def triage(state: AgentState) -> dict[str, Any]:
                 note(warns["C9"])
             if any(r.rule_id == "V-05" and "chosen by the model" in (r.message or "") for r in results):
                 reasons.append(Reason.CHECK_MAPPING)
-            route = "po" if inv.po_refs() or supplier_po_required else "non_po"
+            po_results = [r for r in results if r.rule_id == "V-PO"]
+            only_references = bool(po_results) and all((r.details or {}).get("po_reference") for r in po_results)
+            route = "po" if (inv.po_refs() and not only_references) or supplier_po_required else "non_po"
 
         decide(w, state, "triage", chosen=route, inputs={"fails": sorted(fails), "warnings": sorted(warns),
                                                          "flags": sorted(flags)},
