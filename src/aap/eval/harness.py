@@ -287,6 +287,10 @@ def _run_eval(dataset: Path, *, name: str, only: set[str] | None, limit: int | N
         items = [i for i in items if {d["expected"].get("scenario") for d in i.get("documents") or []} & only]
     if split:                       # client gold sets: test / dev / train (clientdata/goldset.py)
         items = [i for i in items if i.get("split") == split]
+    no_file = [i for i in items if not i.get("file")]
+    if no_file:                     # e.g. a client's own files listed by invoice (several invoices per PDF)
+        log(f"[eval] {len(no_file)} item(s) without a file of their own are not scored here")
+        items = [i for i in items if i.get("file")]
     if limit:
         items = items[:limit]
     docs: list[DocResult] = []
