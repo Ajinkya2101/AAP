@@ -4,6 +4,10 @@ Autonomous AP: invoice pipeline, agent layer and a mock Oracle EBS, all local.
 Design: [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md) (all phases implemented; progress in
 [docs/IMPLEMENTATION-PLAN-STATUS.md](docs/IMPLEMENTATION-PLAN-STATUS.md)).
 How the code works, end to end with diagrams: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
+The architecture as built (2026-12): [docs/SYSTEM-ARCHITECTURE.md](docs/SYSTEM-ARCHITECTURE.md), with every file and
+a worked example ([docs/FILE-BY-FILE-WORKED-EXAMPLES.md](docs/FILE-BY-FILE-WORKED-EXAMPLES.md)), where each value on
+the invoice screen comes from ([docs/OUTPUT-SCREEN-PROVENANCE.md](docs/OUTPUT-SCREEN-PROVENANCE.md)) and the first
+5 rows of every table ([docs/DATABASE-SAMPLE-ROWS.md](docs/DATABASE-SAMPLE-ROWS.md), synthetic data).
 Current work, making it ready for the customer's real invoices: [docs/PLAN-REAL-INVOICES.md](docs/PLAN-REAL-INVOICES.md).
 
 ## Run
