@@ -75,6 +75,21 @@ Amounts are strings with a decimal point (`"1274.95"`) so no precision is lost. 
 
 Header-level tax and freight become their own lines, so `invoice_amount` equals the sum of the lines.
 
+**Which lines (`LINE_KEYING`).** With `printed` (the default), every printed line becomes a JSON line.
+With `summary`, a non-PO invoice gets the lines the supplier's AP clerk would key. The pattern is learnt
+from the supplier's last keyed invoices in Oracle (`KEYING_HISTORY_INVOICES`, default 20), all dated before
+the invoice:
+
+| The supplier's past invoices | JSON lines |
+|---|---|
+| Usual case, or no history | One `ITEM` line for the whole invoice amount (printed tax and freight included, no tax line) |
+| Most carry a non-zero tax line | `ITEM` = amount without tax, plus a `TAX` line with the printed tax |
+| Most with as many lines as printed carry another line type (for example `ITEM` + `MISCELLANEOUS`) | The printed lines with those types |
+
+The keyed lines have no description. GL coding and adapter B work on them: the account is the one the
+supplier's past lines were keyed to, with the cost center of the printed location. The printed lines stay
+on the document for the review screen and the audit trail.
+
 ## Another instance's values
 
 If the target instance is not set up with the same supplier numbers, site codes, term names, payment
@@ -90,7 +105,9 @@ JSON carries the source instance's values.
 
 - **Payment method:** taken from the supplier site default, or the supplier's. Whether AP ever keys a
   printed method instead is question B-6.
-- **Tax and freight accounts:** set by Oracle's setup until B-7 is answered.
+- **Tax and freight accounts:** set by Oracle's setup until B-7 is answered. `LINE_KEYING=summary` follows
+  what the client's keyed invoices show (tax inside the item line for most suppliers). Vikram still has to
+  confirm it (B-7).
 - **Terms date:** follows the site's `TERMS_DATE_BASIS`, or the `TERMS_DATE_BASIS` setting (default
   Invoice) when the site has none.
 - **Interface or API:** the field names follow the Payables Open Interface. If the push uses an API, the
