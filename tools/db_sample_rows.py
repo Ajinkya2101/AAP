@@ -4,11 +4,12 @@
 
 Connects to 127.0.0.1:5432 as postgres (password POSTGRES_PASSWORD, default "postgres"), read only.
 Rows are ordered by the primary key (else the first column). Each table is printed transposed (one
-row per column, one column per sample row) because many EBS tables are wide. Columns that are empty
-in every sample row are listed under the table instead. INTRO.md is the text under the title;
-"{stamp}" in it becomes the generation time.
+row per column, one column per sample row) because many EBS tables are wide. Left out: Oracle's WHO
+columns (created_by, creation_date, ...), columns empty in every sample row, empty tables, and the
+library tables (procrastinate_*, checkpoint*), which are only counted in the index. INTRO.md is the text
+under the title; "{stamp}" in it becomes the generation time.
 
-docs/DATABASE-SAMPLE-ROWS.md was made from the synthetic databases (archived dumps restored into
+docs/app-guide/DATABASE-SAMPLE-ROWS.md was made from the synthetic databases (archived dumps restored into
 scratch databases). Run it on the client replica (ebs_kk, aap_kk) only with OUT under client-data/,
 which git ignores: those rows are client data.
 """
@@ -28,6 +29,8 @@ DSN = ("host=127.0.0.1 port=5432 user=postgres password=" + os.environ.get("POST
        + " dbname={db}")
 MAXLEN = 70
 N = 5
+WHO = {"created_by", "creation_date", "last_updated_by", "last_update_date", "last_update_login"}
+LIBRARY = ("procrastinate_", "checkpoint")
 
 
 def cell(v) -> str:  # noqa: ANN001
@@ -79,26 +82,17 @@ def q(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-def render_db(db: str, label: str) -> tuple[list[str], list[tuple[str, int, int]]]:
+def render_db(db: str) -> tuple[list[str], list[tuple[str, int]]]:
     out: list[str] = []
-    summary: list[tuple[str, int, int]] = []
+    summary: list[tuple[str, int]] = []
     with psycopg.connect(DSN.format(db=db)) as conn:
         conn.execute("SET TRANSACTION READ ONLY")
         for schema, table, comment in tables(conn):
             full = f"{schema}.{table}"
             cols = columns(conn, schema, table)
             count = conn.execute(f"SELECT count(*) FROM {q(schema)}.{q(table)}").fetchone()[0]
-            summary.append((full, count, len(cols)))
-            out.append(f"#### `{full}`")
-            out.append("")
-            meta = f"{count:,} row(s) · {len(cols)} column(s)"
-            if comment:
-                meta += f" · {cell(comment)}"
-            out.append(meta)
-            out.append("")
-            if count == 0:
-                out.append("*Empty.* Columns: " + ", ".join(f"`{c}`" for c, _ in cols))
-                out.append("")
+            summary.append((full, count))
+            if count == 0 or table.startswith(LIBRARY):
                 continue
             order = pk(conn, schema, table) or [cols[0][0]]
             # vector columns: print the dimension only
@@ -112,20 +106,19 @@ def render_db(db: str, label: str) -> tuple[list[str], list[tuple[str, int, int]
                 conn.rollback()
                 conn.execute("SET TRANSACTION READ ONLY")
                 rows = conn.execute(f"SELECT {select} FROM {q(schema)}.{q(table)} LIMIT {N}").fetchall()
-            shown, empty = [], []
-            for i, (c, t) in enumerate(cols):
-                vals = [cell(r[i]) for r in rows]
-                (shown if any(vals) else empty).append((c, t, vals))
-            out.append(f"Ordered by {', '.join(f'`{c}`' for c in order)}.")
+            out.append(f"### `{full}`")
             out.append("")
-            out.append("| Column | Type | " + " | ".join(f"Row {i + 1}" for i in range(len(rows))) + " |")
-            out.append("|---|---|" + "---|" * len(rows))
-            for c, t, vals in shown:
-                out.append(f"| `{c}` | {t} | " + " | ".join(vals) + " |")
-            out.append("")
-            if empty:
-                out.append("Empty in these rows: " + ", ".join(f"`{c}`" for c, _, _ in empty))
+            if comment:
+                out.append(cell(comment))
                 out.append("")
+            out.append("| Column | " + " | ".join(f"Row {i + 1}" for i in range(len(rows))) + " |")
+            out.append("|---|" + "---|" * len(rows))
+            for i, (c, _t) in enumerate(cols):
+                vals = [cell(r[i]) for r in rows]
+                if c in WHO or not any(vals):
+                    continue
+                out.append(f"| `{c}` | " + " | ".join(vals) + " |")
+            out.append("")
     return out, summary
 
 
@@ -138,13 +131,14 @@ def main() -> None:
     for spec in dbs:
         db, _, label = spec.partition("=")
         label = label or db
-        lines, summary = render_db(db, label)
+        lines, summary = render_db(db)
         index.append(f"### {label}")
         index.append("")
-        index.append("| Table | Rows | Columns |")
-        index.append("|---|---:|---:|")
-        for full, count, ncols in summary:
-            index.append(f"| `{full}` | {count:,} | {ncols} |")
+        index.append("| Table | Rows |")
+        index.append("|---|---:|")
+        for full, count in summary:
+            note = " (library table, not shown)" if full.split(".")[1].startswith(LIBRARY) and count else ""
+            index.append(f"| `{full}` | {count:,}{note} |")
         index.append("")
         body.append(f"## {label}")
         body.append("")
